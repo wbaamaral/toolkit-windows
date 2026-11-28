@@ -143,8 +143,9 @@
         if ($postSourceQuery.ExitCode -ne 0) {
             $errors.Add("Não foi possível confirmar a fonte final: código $($postSourceQuery.ExitCode)")
         }
-        elseif ($sourceAfter -match 'Local CMOS Clock|Free-running System Clock') {
-            $errors.Add("Fonte final ainda é o relógio local: $sourceAfter")
+        elseif (-not (Test-TimeSourceIsNetworkPeer -Source $sourceAfter)) {
+            # O nome da fonte local e traduzido; so um par de rede (nome ou IP) conta (ADR 0034).
+            $errors.Add("Fonte final ainda é o relógio local, não um servidor de rede: $sourceAfter")
         }
         elseif (-not $partOfDomain -and $sourceAfter -notlike "*$NtpServer*") {
             $errors.Add("Fonte final '$sourceAfter' difere da configurada ($NtpServer).")
@@ -159,6 +160,8 @@
         NtpServer       = if ($partOfDomain) { $null } else { $NtpServer }
         SourceBefore    = $sourceBefore
         SourceAfter     = $sourceAfter
+        SourceIsNetworkPeerBefore = (Test-TimeSourceIsNetworkPeer -Source $sourceBefore)
+        SourceIsNetworkPeerAfter  = (Test-TimeSourceIsNetworkPeer -Source $sourceAfter)
         ServiceStatus   = if ($service) { [string]$service.Status } else { 'Desconhecido' }
         TimeZoneBefore  = if ($timezoneBefore) { [string]$timezoneBefore.Id } else { '' }
         TimeZoneAfter    = if ($timezoneAfter) { [string]$timezoneAfter.Id } else { '' }

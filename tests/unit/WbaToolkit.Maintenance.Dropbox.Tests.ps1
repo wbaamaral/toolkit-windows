@@ -300,13 +300,13 @@ Describe 'Invoke-DropboxHealthCheck' {
         Mock Get-DropboxFileReport { @() } -ModuleName WbaToolkit.Maintenance
         Mock Test-DropboxTcpPort { $true } -ModuleName WbaToolkit.Maintenance
         Mock Get-DropboxProxyConfiguration {
-            [pscustomobject]@{ ExitCode = 0; Output = 'Direct access (no proxy server).' }
+            [pscustomobject]@{ Direct = $true; ProxyServer = ''; Bypass = ''; Error = $null }
         } -ModuleName WbaToolkit.Maintenance
         Mock Get-DropboxDefenderPreference {
             [pscustomobject]@{ ExclusionPath = @($script:dropboxRoot) }
         } -ModuleName WbaToolkit.Maintenance
         Mock Get-DropboxTimeSyncStatus {
-            [pscustomobject]@{ ExitCode = 0; Output = 'Leap Indicator: 0(no leap second)|Last Successful Sync Time: 8/17/2026 10:00:00 AM' }
+            [pscustomobject]@{ ExitCode = 0; Output = 'time.windows.com,0x8' }
         } -ModuleName WbaToolkit.Maintenance
         Mock Get-DropboxDiskFreeInfo {
             [pscustomobject]@{ Size = 100GB; FreeSpace = 50GB }
@@ -342,7 +342,7 @@ Describe 'Invoke-DropboxHealthCheck' {
     It 'Marca Label Bom/Degradado quando ha apenas avisos (Defender e proxy)' {
         Mock Get-DropboxDefenderPreference { [pscustomobject]@{ ExclusionPath = @() } } -ModuleName WbaToolkit.Maintenance
         Mock Get-DropboxProxyConfiguration {
-            [pscustomobject]@{ ExitCode = 0; Output = 'Servidor proxy(http): 10.0.0.1:8080' }
+            [pscustomobject]@{ Direct = $false; ProxyServer = '10.0.0.1:8080'; Bypass = ''; Error = $null }
         } -ModuleName WbaToolkit.Maintenance
 
         $result = Invoke-DropboxHealthCheck -Path $script:dropboxRoot
@@ -465,7 +465,7 @@ Describe 'Invoke-DropboxHealthCheck' {
     }
 
     It 'Emite AVISO de proxy quando a configuracao nao pode ser determinada' {
-        Mock Get-DropboxProxyConfiguration { [pscustomobject]@{ ExitCode = 1; Output = '' } } -ModuleName WbaToolkit.Maintenance
+        Mock Get-DropboxProxyConfiguration { [pscustomobject]@{ Direct = $null; ProxyServer = ''; Bypass = ''; Error = 'falha' } } -ModuleName WbaToolkit.Maintenance
 
         $result = Invoke-DropboxHealthCheck -Path $script:dropboxRoot
 
@@ -480,9 +480,9 @@ Describe 'Invoke-DropboxHealthCheck' {
         ($result.Checks | Where-Object Nome -eq 'Hora do sistema').Status | Should -Be 'AVISO'
     }
 
-    It 'Emite AVISO de hora do sistema quando nunca houve sincronizacao bem-sucedida' {
+    It 'Emite AVISO de hora do sistema quando a fonte de tempo e o relogio local' {
         Mock Get-DropboxTimeSyncStatus {
-            [pscustomobject]@{ ExitCode = 0; Output = 'Last Successful Sync Time: unspecified' }
+            [pscustomobject]@{ ExitCode = 0; Output = 'Local CMOS Clock' }
         } -ModuleName WbaToolkit.Maintenance
 
         $result = Invoke-DropboxHealthCheck -Path $script:dropboxRoot
@@ -604,7 +604,7 @@ Describe 'Fronteiras externas isoladas (chamada direta, sem mock)' {
         }
     }
 
-    It 'Get-DropboxProxyConfiguration nao lanca mesmo se netsh estiver ausente' {
+    It 'Get-DropboxProxyConfiguration nao lanca ao ler o registro' {
         InModuleScope WbaToolkit.Maintenance {
             { Get-DropboxProxyConfiguration } | Should -Not -Throw
         }

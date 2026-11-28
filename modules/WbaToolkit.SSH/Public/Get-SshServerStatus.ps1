@@ -51,8 +51,8 @@
     }
 
     $fwRule = $null
-    try { $fwRule = Get-NetFirewallRule -DisplayName 'OpenSSH Server (sshd)' -ErrorAction Stop | Select-Object -First 1 }
-    catch { Write-Verbose "Regra de firewall do OpenSSH indisponivel: $($_.Exception.Message)" }
+    # Pelo Name interno (ADR 0034), com o DisplayName legado do toolkit como alternativa.
+    $fwRule = Get-SshFirewallRule | Select-Object -First 1
 
     $hostKeys = @()
     if ($featureInstalled) {

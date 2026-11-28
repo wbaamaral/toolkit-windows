@@ -57,6 +57,7 @@ Describe 'Sync-ComputerTime -Apply (BCK-065/A-NET-2)' {
     BeforeAll {
         . (Join-Path $script:repoRoot 'modules/WbaToolkit.Core/Public/Test-ToolkitLabMock.ps1')
         . (Join-Path $script:repoRoot 'modules/WbaToolkit.Maintenance/Private/Invoke-W32tm.ps1')
+        . (Join-Path $script:repoRoot 'modules/WbaToolkit.Maintenance/Private/Test-TimeSourceIsNetworkPeer.ps1')
         . $script:functionPath
         $script:savedMockAd = $env:WBA_MOCK_AD
         $env:WBA_MOCK_AD = $null
@@ -113,6 +114,16 @@ Describe 'Sync-ComputerTime -Apply (BCK-065/A-NET-2)' {
         $r = Sync-ComputerTime -Apply
 
         $r.Success | Should -BeFalse
+        ($r.Errors -join ' ') | Should -Match 'relógio local'
+    }
+
+    It 'Falha com o nome traduzido do relogio local (ADR 0034, BCK-071)' {
+        $script:sourceAfter = 'Relógio CMOS Local'
+
+        $r = Sync-ComputerTime -Apply
+
+        $r.Success | Should -BeFalse
+        $r.SourceIsNetworkPeerAfter | Should -BeFalse
         ($r.Errors -join ' ') | Should -Match 'relógio local'
     }
 

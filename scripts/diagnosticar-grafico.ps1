@@ -355,6 +355,7 @@ function Get-GfxVideoInventory {
             Status = [string]$gpu.Status
             ConfigManagerErrorCode = $gpu.ConfigManagerErrorCode
             PNPDeviceID = [string]$gpu.PNPDeviceID
+            InfFilename = [string]$gpu.InfFilename
             Availability = $gpu.Availability
         }
     }
@@ -738,7 +739,10 @@ function Get-GfxFindings {
     }
 
     foreach ($gpu in $Data.VideoControllers) {
-        if ($gpu.Name -match '(?i)Microsoft Basic Display|Adaptador de Video Basico|Adaptador de Vídeo Básico') {
+        # Adaptador generico identificado pelo INF do driver (display.inf), nao pelo nome
+        # traduzido "Microsoft Basic Display Adapter" (ADR 0034).
+        $infProp = $gpu.PSObject.Properties['InfFilename']
+        if ($infProp -and [string]$infProp.Value -eq 'display.inf') {
             [void]$findings.Add((New-GfxFinding -Severidade 'Alto' -Categoria 'Driver' -Mensagem "GPU usando driver generico: $($gpu.Name)." -Acao 'Instalar driver oficial do fabricante do equipamento ou da GPU.'))
         }
 
@@ -757,12 +761,13 @@ function Get-GfxFindings {
         }
     }
 
-    $displayEvents = @($Data.Events.System | Where-Object { $_.ProviderName -match '(?i)^Display$' -or $_.Id -eq 4101 -or $_.Message -match '(?i)(stopped responding|parou de responder|TDR)' })
+    # Provedor e ID, nunca o texto traduzido da mensagem (ADR 0034).
+    $displayEvents = @($Data.Events.System | Where-Object { $_.ProviderName -match '(?i)^Display$' -or $_.Id -eq 4101 })
     if ($displayEvents.Count -gt 0) {
         [void]$findings.Add((New-GfxFinding -Severidade 'Alto' -Categoria 'TDR/Display' -Mensagem "Foram encontrados $($displayEvents.Count) eventos de Display/TDR no periodo." -Acao 'Priorizar reinstalacao limpa do driver de video e teste com aceleracao grafica desativada nos aplicativos.'))
     }
 
-    $wheaEvents = @($Data.Events.System | Where-Object { $_.ProviderName -match '(?i)WHEA' -or $_.Message -match '(?i)(WHEA|hardware error|erro de hardware)' })
+    $wheaEvents = @($Data.Events.System | Where-Object { $_.ProviderName -match '(?i)WHEA' })
     if ($wheaEvents.Count -gt 0) {
         [void]$findings.Add((New-GfxFinding -Severidade 'Alto' -Categoria 'Hardware/WHEA' -Mensagem "Foram encontrados $($wheaEvents.Count) eventos WHEA/erro de hardware no periodo." -Acao 'Investigar hardware, temperatura, fonte, slot, BIOS/UEFI e driver de chipset alem do driver de video.'))
     }

@@ -58,12 +58,12 @@
     }
     catch { $errors.Add("Start: $($_.Exception.Message)") }
 
-    $fwRule = Get-NetFirewallRule -DisplayName 'OpenSSH Server (sshd)' -ErrorAction SilentlyContinue |
-        Select-Object -First 1
+    # Pelo Name interno (ADR 0034); a regra da capability usa o mesmo Name e nao e duplicada.
+    $fwRule = Get-SshFirewallRule | Select-Object -First 1
 
     if (-not $fwRule) {
         try {
-            New-NetFirewallRule -DisplayName 'OpenSSH Server (sshd)' `
+            New-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -DisplayName 'OpenSSH Server (sshd)' `
                 -Direction Inbound -Protocol TCP -LocalPort $Port `
                 -Action Allow -ErrorAction Stop | Out-Null
             Write-Verbose "Regra de firewall criada na porta $Port."

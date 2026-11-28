@@ -7,7 +7,7 @@ function Get-DropboxTimeSyncStatus {
         Consulta o status do servico de sincronizacao de hora do Windows (W32Time).
 
     .DESCRIPTION
-        Fronteira isolada e mockavel sobre 'w32tm /query /status', executado via
+        Fronteira isolada e mockavel sobre 'w32tm /query /source', executado via
         Invoke-ExternalCommand (WbaToolkit.Core).
 
     .OUTPUTS
@@ -17,5 +17,5 @@ function Get-DropboxTimeSyncStatus {
     [CmdletBinding()]
     param()
 
-    return Invoke-ExternalCommand -FilePath 'w32tm' -ArgumentList @('/query', '/status')
+    return Invoke-ExternalCommand -FilePath 'w32tm' -ArgumentList @('/query', '/source')
 }

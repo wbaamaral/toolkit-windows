@@ -197,13 +197,12 @@ function Invoke-RdpOptionalQuery {
 }
 
 function Test-RdpSupport {
-    $os = Invoke-RdpOptionalQuery -Description 'edicao do Windows' -Operation { Get-CimInstance Win32_OperatingSystem -ErrorAction Stop }
-    if (-not $os) { return $true }
-    $caption = $os.Caption
-    if ($caption -match 'Home') {
-        return $false
+    # EditionID nao depende do idioma; o Caption e traduzido (ADR 0034). Home = 'Core*'.
+    $edition = Invoke-RdpOptionalQuery -Description 'edicao do Windows' -Operation {
+        (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'EditionID' -ErrorAction Stop).EditionID
     }
-    return $true
+    if ([string]::IsNullOrWhiteSpace([string]$edition)) { return $true }
+    return -not ([string]$edition -like 'Core*')
 }
 
 function Get-RdpStatus {
@@ -303,11 +302,8 @@ function Remove-RdpFirewallRule {
 
 function Get-RdpGroup {
     $groups = Invoke-RdpOptionalQuery -Description 'grupos locais' -DefaultValue @() -Operation { Get-LocalGroup -ErrorAction Stop }
-    $rdpGroup = $groups | Where-Object { $_.SID -eq 'S-1-5-32-555' }
-    if (-not $rdpGroup) {
-        $rdpGroup = $groups | Where-Object { $_.Name -match 'Remote Desktop|trabalho remota' } | Select-Object -First 1
-    }
-    return $rdpGroup
+    # Somente pelo SID bem-conhecido (ADR 0034): o nome do grupo e traduzido.
+    return ($groups | Where-Object { $_.SID -eq 'S-1-5-32-555' } | Select-Object -First 1)
 }
 
 function Get-RdpGroupMembers {

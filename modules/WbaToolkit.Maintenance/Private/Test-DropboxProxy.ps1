@@ -16,17 +16,18 @@ function Test-DropboxProxy {
     [CmdletBinding()]
     param()
 
+    # Configuracao lida do registro, nao do texto traduzido do netsh (ADR 0034).
     $result = Get-DropboxProxyConfiguration
-    $output = [string]$result.Output
 
-    if ($output -match '(?i)direct access|acesso direto|direto\s*\(sem proxy\)') {
+    if ($result -and $result.Direct -eq $true) {
         return New-DropboxCheckResult -Categoria 'Rede' -Nome 'Proxy do sistema' -Status 'OK' `
             -Detalhe 'Nenhum proxy configurado no WinHTTP (acesso direto).'
     }
 
-    if (-not [string]::IsNullOrWhiteSpace($output)) {
+    if ($result -and $result.Direct -eq $false) {
+        $bypass = if ([string]::IsNullOrWhiteSpace([string]$result.Bypass)) { '' } else { " (excecoes: $($result.Bypass))" }
         return New-DropboxCheckResult -Categoria 'Rede' -Nome 'Proxy do sistema' -Status 'AVISO' `
-            -Detalhe "Proxy do sistema configurado. Saida de 'netsh winhttp show proxy': $output" `
+            -Detalhe "Proxy do sistema configurado no WinHTTP: $($result.ProxyServer)$bypass" `
             -Recomendacao 'Se a conectividade com o Dropbox falhar, verifique se o proxy libera os hosts do Dropbox.' `
             -Penalidade 5
     }

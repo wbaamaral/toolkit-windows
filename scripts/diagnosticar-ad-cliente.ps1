@@ -548,7 +548,8 @@ function Test-AdTimeSync {
             $source = 'desconhecido'
         }
 
-        if ($source -match 'Domain Hierarchy|^.*\bDC\b.*$') {
+        # O nome da fonte local e traduzido; so um par de rede (DC por nome ou IP) conta (ADR 0034).
+        if (Test-TimeSourceIsNetworkPeer -Source $source) {
             $status = 'OK'
             $detail = "Fonte de tempo: $source"
             Add-AdCheck -Category 'Tempo' -Name 'Sincronização de hora' -Status $status -Detail $detail -Penalty 0
@@ -621,7 +622,7 @@ function Repair-AdTimeSync {
 
     try {
         $sync = Sync-ComputerTime -Apply
-        if ($sync.Success -and $sync.PartOfDomain -and $sync.SourceAfter -notmatch 'Local CMOS|Free-running') {
+        if ($sync.Success -and $sync.PartOfDomain -and $sync.SourceIsNetworkPeerAfter) {
             Set-AdCheckResult -Category 'Tempo' -Name 'Sincronização de hora' -Status 'OK' -Detail "Sincronização corrigida. Fonte de tempo: $($sync.SourceAfter)" -Penalty 0
             Add-AdCheck -Category 'Tempo' -Name 'Reparo da hora' -Status 'OK' -Detail 'Reparo concluído pela rotina compartilhada de sincronização.' -Penalty 0
         }

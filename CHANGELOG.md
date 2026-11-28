@@ -17,6 +17,14 @@
   em erros de severidade Error (ADR-0016)
 
 ### Corrigido
+- Dependência de idioma do Windows (BCK-071, ADR 0034): a confirmação da fonte de hora
+  (`Sync-ComputerTime`, `diagnosticar-ad-cliente`, doctor do Dropbox) não compara mais o texto traduzido
+  do `w32tm`; o proxy WinHTTP é lido do registro em vez do texto do `netsh`; o resultado do `sfc` vem do
+  `CBS.log`; o grupo de RDP é achado só pelo SID e a edição Home pelo `EditionID`; a regra de firewall
+  do SSH é buscada e criada pelo `Name` interno `OpenSSH-Server-In-TCP` (antes não achava a regra da
+  capability e criava outra); o adaptador de vídeo genérico é reconhecido pelo INF do driver;
+  `Test-PrivilegedAccount` não chuta mais o nome `Administradores`; o licenciamento não lê mais
+  "dias restantes" do `slmgr`. Nova guarda `tests/unit/Adr0034StableIdentifiers.Tests.ps1`
 - `preparar-imagem-windows.ps1` para generalizar máquina virtual (BCK-072): o `sysprep.exe` agora roda
   com `/quiet` (antes, uma falha abria janela e travava a execução sem operador) e o relatório é gravado
   antes do `/shutdown`; a pré-verificação recusa, antes de alterar o sistema, BitLocker ou criptografia

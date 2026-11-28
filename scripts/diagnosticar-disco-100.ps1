@@ -900,22 +900,59 @@ function Invoke-HD100Sfc {
     [CmdletBinding()]
     param()
 
+    $inicio = Get-Date
     $result = Invoke-HD100ExternalCommand -FilePath 'sfc.exe' -ArgumentList @('/scannow') -LogName 'sfc.log'
-    $classification = 'SFC nao conseguiu executar.'
-    if ($result.Output -match 'Windows Resource Protection did not find|A Protecao de Recursos do Windows nao encontrou') {
-        $classification = 'Sem violacao de integridade.'
-    }
-    elseif ($result.Output -match 'successfully repaired|reparou os arquivos corrompidos') {
-        $classification = 'Arquivos corrompidos reparados.'
-    }
-    elseif ($result.Output -match 'unable to fix|nao conseguiu corrigir') {
-        $classification = 'Arquivos corrompidos nao reparados.'
-    }
-
+    # A saida do sfc no console e traduzida (ADR 0034). O resultado vem das linhas [SR] do
+    # CBS.log, que o Windows grava sempre em ingles.
+    $cbsLog = Join-Path $env:SystemRoot 'Logs\CBS\CBS.log'
+    $classification = Get-HD100SfcClassification -CbsLogPath $cbsLog -Since $inicio
     return [pscustomobject]@{
         Classification = $classification
         Result = $result
     }
+}
+
+function Get-HD100SfcClassification {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)][string]$CbsLogPath,
+        [Parameter(Mandatory = $true)][datetime]$Since
+    )
+
+    $linhas = @()
+    try {
+        # O CBS.log fica aberto pelo TrustedInstaller: abrir com compartilhamento de leitura e escrita.
+        $stream = New-Object System.IO.FileStream($CbsLogPath, [System.IO.FileMode]::Open,
+            [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $reader = New-Object System.IO.StreamReader($stream)
+            $linhas = @($reader.ReadToEnd() -split "`r?`n")
+        }
+        finally { $stream.Dispose() }
+    }
+    catch {
+        Write-Verbose "CBS.log indisponivel: $($_.Exception.Message)"
+        return 'SFC nao conseguiu executar.'
+    }
+
+    $limite = $Since.AddMinutes(-1)
+    $sr = foreach ($linha in $linhas) {
+        if ($linha -notmatch '\[SR\]') { continue }
+        $data = [datetime]::MinValue
+        if ($linha.Length -ge 19 -and [datetime]::TryParseExact($linha.Substring(0, 19), 'yyyy-MM-dd HH:mm:ss',
+                [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$data) -and
+            $data -ge $limite) {
+            $linha
+        }
+    }
+    $sr = @($sr)
+
+    if ($sr.Count -eq 0) { return 'SFC nao conseguiu executar.' }
+    if (@($sr | Where-Object { $_ -match '\[SR\] Cannot repair member file' }).Count -gt 0) { return 'Arquivos corrompidos nao reparados.' }
+    if (@($sr | Where-Object { $_ -match '\[SR\] (Repairing corrupted file|Repair complete)' }).Count -gt 0) { return 'Arquivos corrompidos reparados.' }
+    if (@($sr | Where-Object { $_ -match '\[SR\] Verify complete' }).Count -gt 0) { return 'Sem violacao de integridade.' }
+    return 'SFC nao conseguiu executar.'
 }
 
 function Invoke-HD100Dism {

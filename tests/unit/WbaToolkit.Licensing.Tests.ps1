@@ -205,11 +205,11 @@ Describe 'Resolve-LicenseError (RF-02)' {
 Describe 'Get-LicenseCycleStatus' {
     BeforeAll {
         function global:New-CycleProduct {
-            param([int]$LicenseStatus, [string]$Name = 'Windows 10 Pro', [string]$Description = 'RETAIL channel')
+            param([int]$LicenseStatus, [string]$Name = 'Windows 10 Pro', [string]$Description = 'RETAIL channel', [int64]$GracePeriodRemaining = 0)
             [pscustomobject]@{
                 Name = $Name; Description = $Description; LicenseStatus = $LicenseStatus
                 PartialProductKey = 'ABCDE'; ID = 'id'; InstallationID = 'inst'
-                ApplicationId = 'app'; Version = '10.0'
+                ApplicationId = 'app'; Version = '10.0'; GracePeriodRemaining = $GracePeriodRemaining
             }
         }
         function global:New-CycleService {
@@ -245,11 +245,11 @@ Describe 'Get-LicenseCycleStatus' {
     }
 
     It 'Classifica GracePeriod com dias restantes' {
-        Mock Get-SoftwareLicensingProduct { New-CycleProduct -LicenseStatus 2 }
+        Mock Get-SoftwareLicensingProduct { New-CycleProduct -LicenseStatus 2 -GracePeriodRemaining 14400 }
         Mock Get-SoftwareLicensingService { New-CycleService -Rearm 1 }
         Mock Invoke-Slmgr {
             if ($ArgumentList -contains '/xpr') {
-                [pscustomobject]@{ ExitCode = 0; Lines = @('10 dias restante') }
+                [pscustomobject]@{ ExitCode = 0; Lines = @('texto traduzido do slmgr, nao lido') }
             } else {
                 [pscustomobject]@{ ExitCode = 0; Lines = @('some output') }
             }

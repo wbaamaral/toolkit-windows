@@ -94,12 +94,6 @@
             Write-Verbose "Falha ao parsear data de expiracao '$($Matches[0])' na cultura $((Get-Culture).Name)."
         }
     }
-    elseif ($xprOutput -match '(\d+)\s+dias?\s+restante') {
-        $daysRemaining = [int]$Matches[1]
-        if ($daysRemaining -gt 0) {
-            $expirationDate = (Get-Date).AddDays($daysRemaining)
-        }
-    }
 
     $channel = $licenseInfo.Licenca.Canal
 

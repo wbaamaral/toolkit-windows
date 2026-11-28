@@ -40,7 +40,10 @@
     $adminGroupName = (Get-CimInstanceSafe -ClassName 'Win32_Group' -Filter "LocalAccount=True AND SID='S-1-5-32-544'" |
         Select-Object -First 1 -ExpandProperty Name)
     if ([string]::IsNullOrWhiteSpace($adminGroupName)) {
-        $adminGroupName = 'Administradores'
+        # Sem chute de nome traduzido (ADR 0034): sem resolver o grupo pelo SID, nao ha como
+        # verificar a associacao com seguranca, entao trata como privilegiada (fail-closed).
+        Write-Warning "Test-PrivilegedAccount: grupo Administradores (S-1-5-32-544) nao resolvido. Tratando '$UserName' como privilegiada por seguranca (fail-closed)."
+        return $true
     }
 
     try {

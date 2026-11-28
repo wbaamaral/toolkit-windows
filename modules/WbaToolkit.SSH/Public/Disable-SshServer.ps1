@@ -43,7 +43,11 @@
 
     if ($RemoveFirewallRule) {
         try {
-            Remove-NetFirewallRule -DisplayName 'OpenSSH Server (sshd)' -ErrorAction SilentlyContinue
+            # Pelo Name interno (ADR 0034); sem regra, nada a remover.
+            $regras = @(Get-SshFirewallRule)
+            if ($regras.Count -gt 0) {
+                $regras | Remove-NetFirewallRule -ErrorAction Stop
+            }
             Write-Verbose 'Regra de firewall removida.'
         }
         catch { $errors.Add("Firewall: $($_.Exception.Message)") }

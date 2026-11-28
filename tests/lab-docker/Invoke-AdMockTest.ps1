@@ -132,7 +132,7 @@ function global:Get-Credential { param($Message) Write-Host "[MOCK] Get-Credenti
 function global:Read-YesNo { param($Question,$DefaultYes) Write-Host "[MOCK] Read-YesNo: $Question -> Yes" -ForegroundColor Yellow; return $true }
 function global:Sync-ComputerTime { param($Apply,$Confirm,$NtpServer,$TimeZoneId)
     Write-Host "[MOCK] Sync-ComputerTime Apply=$Apply" -ForegroundColor Yellow
-    return [pscustomobject]@{ Success=$true; PartOfDomain=$true; SourceAfter='172.20.0.10'; SourceBefore='Local CMOS'; Errors=@(); Actions=@('Mock sync') }
+    return [pscustomobject]@{ Success=$true; PartOfDomain=$true; SourceAfter='172.20.0.10'; SourceBefore='Local CMOS'; SourceIsNetworkPeerBefore=$false; SourceIsNetworkPeerAfter=$true; Errors=@(); Actions=@('Mock sync') }
 }
 
 # Variável global para simular canal quebrado -> reparado
@@ -156,7 +156,7 @@ function global:Test-IsAdministrator { Write-Verbose "[MOCK] Test-IsAdministrato
 function global:Sync-ComputerTime {
     param($Apply,$Confirm,$NtpServer,$TimeZoneId)
     Write-Host "[MOCK] Sync-ComputerTime Apply=$Apply (redefinido pós dot-source)" -ForegroundColor Yellow
-    return [pscustomobject]@{ Success=$true; PartOfDomain=$true; SourceAfter='172.20.0.10'; SourceBefore='Local CMOS'; Errors=@(); Actions=@('Mock sync') }
+    return [pscustomobject]@{ Success=$true; PartOfDomain=$true; SourceAfter='172.20.0.10'; SourceBefore='Local CMOS'; SourceIsNetworkPeerBefore=$false; SourceIsNetworkPeerAfter=$true; Errors=@(); Actions=@('Mock sync') }
 }
 function global:Get-ServiceStartupState {
     param($ServiceName)

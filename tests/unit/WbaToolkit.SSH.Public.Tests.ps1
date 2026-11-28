@@ -346,7 +346,7 @@ Describe 'Enable-SshServer' {
         $r.Port | Should -Be 2222
         Should -Invoke -ModuleName WbaToolkit.SSH Set-Service -Times 1 -Exactly -ParameterFilter { $Name -eq 'sshd' -and $StartupType -eq 'Automatic' }
         Should -Invoke -ModuleName WbaToolkit.SSH Start-Service -Times 1 -Exactly
-        Should -Invoke -ModuleName WbaToolkit.SSH New-NetFirewallRule -Times 1 -Exactly -ParameterFilter { $LocalPort -eq 2222 -and $Direction -eq 'Inbound' }
+        Should -Invoke -ModuleName WbaToolkit.SSH New-NetFirewallRule -Times 1 -Exactly -ParameterFilter { $LocalPort -eq 2222 -and $Direction -eq 'Inbound' -and $Name -eq 'OpenSSH-Server-In-TCP' }
     }
 
     It 'Regra existente em outra porta: atualiza a porta' {
@@ -400,10 +400,20 @@ Describe 'Disable-SshServer' {
         Should -Invoke -ModuleName WbaToolkit.SSH Remove-NetFirewallRule -Times 0 -Exactly
     }
 
-    It '-RemoveFirewallRule remove a regra' {
+    It '-RemoveFirewallRule remove a regra encontrada pelo Name interno (ADR 0034)' {
+        Mock -ModuleName WbaToolkit.SSH Get-NetFirewallRule { New-FirewallRuleCim } -ParameterFilter { $Name -eq 'OpenSSH-Server-In-TCP' }
+
         Disable-SshServer -RemoveFirewallRule | Out-Null
 
-        Should -Invoke -ModuleName WbaToolkit.SSH Remove-NetFirewallRule -Times 1 -Exactly -ParameterFilter { $DisplayName -eq 'OpenSSH Server (sshd)' }
+        Should -Invoke -ModuleName WbaToolkit.SSH Get-NetFirewallRule -Times 1 -Exactly -ParameterFilter { $Name -eq 'OpenSSH-Server-In-TCP' }
+        Should -Invoke -ModuleName WbaToolkit.SSH Remove-NetFirewallRule -Times 1 -Exactly
+    }
+
+    It '-RemoveFirewallRule sem regra existente nao chama Remove-NetFirewallRule' {
+        Mock -ModuleName WbaToolkit.SSH Get-NetFirewallRule { throw 'sem regra' }
+
+        (Disable-SshServer -RemoveFirewallRule).Success | Should -BeTrue
+        Should -Invoke -ModuleName WbaToolkit.SSH Remove-NetFirewallRule -Times 0 -Exactly
     }
 
     It 'Falha ao mudar o tipo de inicio vira resultado sem sucesso' {

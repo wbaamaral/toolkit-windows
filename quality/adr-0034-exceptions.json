@@ -1,0 +1,9 @@
+{
+  "SchemaVersion": 1,
+  "Task": "BCK-071",
+  "Adr": "0034",
+  "Exceptions": [
+    { "Path": "modules/WbaToolkit.SSH/Private/Get-SshFirewallRule.ps1", "Rule": "R2-firewall-displayname", "Count": 1, "Reason": "Fallback for rules created by older toolkit versions with the toolkit's own fixed DisplayName 'OpenSSH Server (sshd)'; Windows does not translate it. Primary lookup is by Name 'OpenSSH-Server-In-TCP'." },
+    { "Path": "scripts/configurar-acesso-remoto.ps1", "Rule": "R2-firewall-displayname", "Count": 4, "Reason": "Toolkit-owned custom rule 'WBA RDP Custom (<port>)': fixed text created by the toolkit itself, not a localized built-in rule." }
+  ]
+}

@@ -27,7 +27,7 @@
     if ((Test-ToolkitLabMock) -and $FilePath -match '^(w32tm|nltest|gpresult|wevtutil|powercfg|dxdiag)(\.exe)?$') {
         $joined = ($ArgumentList -join ' ').ToLowerInvariant()
         if ($FilePath -match 'w32tm' -and $joined -match '/query.*\/source') {
-            return [PSCustomObject]@{ ExitCode = 0; Output = '172.20.0.10 (mock WBA_MOCK_AD)' }
+            return [PSCustomObject]@{ ExitCode = 0; Output = '172.20.0.10' }
         }
         if ($FilePath -match 'w32tm' -and $joined -match '/query.*\/status') {
             return [PSCustomObject]@{ ExitCode = 0; Output = 'Stratum: 3 (mock)' }
