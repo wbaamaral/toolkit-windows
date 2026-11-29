@@ -445,4 +445,33 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $script:conteudo | Should -Match '-SystemStatePolicy \$politicaEstadoSistema'
         }
     }
+
+    Context 'preparar-imagem-windows.ps1 - classificacao do bloqueio (BCK-073)' {
+        BeforeAll {
+            $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
+        }
+
+        It 'Classifica pelo erro nao-Appx, nao pela presenca de SysprepBlockers' {
+            # Regra do BCK-073: BloqueadoAppx so quando todos os erros vem da checagem
+            # Appx; qualquer outra origem (ex.: instalacao atualizada) e
+            # BloqueadoFalhaPreVerificacao.
+            @([regex]::Matches($script:conteudo, [regex]::Escape("Where-Object { `$_.Source -ne 'Appx' }"))).Count |
+                Should -BeGreaterOrEqual 2
+            $script:conteudo | Should -Not -Match 'estadoFalha = if \(\$ambiente\.SysprepBlockers -and'
+            $script:conteudo | Should -Not -Match 'sysprepEstado = if \(\$validacaoSysprep\.SysprepBlockers -and'
+        }
+
+        It 'Mostra os erros reais da pre-verificacao no console' {
+            $script:conteudo | Should -Match 'Write-Fail "  - \$erro"'
+        }
+
+        It 'Avisa dos bloqueadores Appx como bloqueio adicional quando a falha e de outra origem' {
+            $script:conteudo | Should -Match 'Alem disso, \$\(\$ambiente\.SysprepBlockers\.Count\) pacote\(s\) Appx precisarao ser resolvidos'
+        }
+
+        It 'Relatorio JSON grava Erros e Avisos da validacao' {
+            $script:conteudo | Should -Match 'Erros\s+= @\(\$Ambiente\.Errors\)'
+            $script:conteudo | Should -Match 'Avisos\s+= @\(\$Ambiente\.Warnings\)'
+        }
+    }
 }

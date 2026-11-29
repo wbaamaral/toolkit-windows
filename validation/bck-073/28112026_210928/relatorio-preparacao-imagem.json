@@ -1,0 +1,177 @@
+﻿{
+    "Inicio":  {
+                   "value":  "\/Date(1795918168732)\/",
+                   "DisplayHint":  2,
+                   "DateTime":  "sábado, 28 de novembro de 2026 21:09:28"
+               },
+    "Fim":  {
+                "value":  "\/Date(1795918178175)\/",
+                "DisplayHint":  2,
+                "DateTime":  "sábado, 28 de novembro de 2026 21:09:38"
+            },
+    "Modo":  "Preparacao",
+    "ApenasDryRun":  false,
+    "SemSysprep":  false,
+    "ComputerName":  "VM-WBATI0",
+    "MachineSidAntesSysprep":  "S-1-5-21-3930539976-3653677993-3737673430",
+    "OsVersion":  "Microsoft Windows 10 Pro",
+    "BuildNumber":  19045,
+    "TweaksAplicados":  0,
+    "TweaksFalhos":  0,
+    "Tweaks":  [
+
+               ],
+    "SysprepEstado":  "BloqueadoAppx",
+    "SysprepExecutado":  false,
+    "SysprepBloqueado":  true,
+    "SysprepExitCode":  null,
+    "SysprepBloqueadores":  [
+                                {
+                                    "Name":  "Microsoft.Windows.Photos",
+                                    "PackageFullName":  "Microsoft.Windows.Photos_2026.11090.22001.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "2026.11090.22001.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.WindowsCamera",
+                                    "PackageFullName":  "Microsoft.WindowsCamera_2026.2608.1.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "2026.2608.1.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.Windows.DevHome",
+                                    "PackageFullName":  "Microsoft.Windows.DevHome_0.2100.858.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "0.2100.858.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.WindowsSoundRecorder",
+                                    "PackageFullName":  "Microsoft.WindowsSoundRecorder_10.2103.28.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "10.2103.28.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.WindowsCalculator",
+                                    "PackageFullName":  "Microsoft.WindowsCalculator_11.2607.0.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "11.2607.0.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.Winget.Source",
+                                    "PackageFullName":  "Microsoft.Winget.Source_2026.1128.2031.48_neutral__8wekyb3d8bbwe",
+                                    "Version":  "2026.1128.2031.48",
+                                    "Architecture":  11,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.WindowsFeedbackHub",
+                                    "PackageFullName":  "Microsoft.WindowsFeedbackHub_1.2608.17301.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "1.2608.17301.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.MicrosoftStickyNotes",
+                                    "PackageFullName":  "Microsoft.MicrosoftStickyNotes_6.1.4.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "6.1.4.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                },
+                                {
+                                    "Name":  "Microsoft.WindowsAlarms",
+                                    "PackageFullName":  "Microsoft.WindowsAlarms_11.2607.20.0_x64__8wekyb3d8bbwe",
+                                    "Version":  "11.2607.20.0",
+                                    "Architecture":  9,
+                                    "Publisher":  "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                                    "Users":  [
+                                                  "Microsoft.Windows.Appx.PackageManager.Commands.AppxUserSecurityId"
+                                              ],
+                                    "Reason":  "InstalledForUserButNotProvisioned",
+                                    "Severity":  "Blocker",
+                                    "IsFramework":  false,
+                                    "IsResourcePackage":  false,
+                                    "NonRemovable":  false,
+                                    "IsSystemApp":  false
+                                }
+                            ],
+    "IgnorarBloqueadoresAppx":  [
+
+                                ]
+}

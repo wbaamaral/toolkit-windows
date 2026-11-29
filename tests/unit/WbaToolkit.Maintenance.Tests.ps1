@@ -84,6 +84,7 @@ Describe 'WbaToolkit.Maintenance' {
             $resultado.PSObject.Properties.Name   | Should -Contain 'OsVersion'
             $resultado.PSObject.Properties.Name   | Should -Contain 'BuildNumber'
             $resultado.PSObject.Properties.Name   | Should -Contain 'Errors'
+            $resultado.PSObject.Properties.Name   | Should -Contain 'ErrorDetails'
             $resultado.PSObject.Properties.Name   | Should -Contain 'Warnings'
             $resultado.PSObject.Properties.Name   | Should -Contain 'SysprepBlockers'
             $resultado.PSObject.Properties.Name   | Should -Contain 'AppxIssues'
@@ -867,6 +868,82 @@ Describe 'WbaToolkit.Maintenance' {
             Mock -CommandName 'Get-SysprepAppxProvisioningIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith { @() }
             $r = Test-SysprepEnvironment
             $r.SysprepBlockers.Count | Should -Be 0
+        }
+    }
+
+    Context 'Test-SysprepEnvironment - origem dos erros (BCK-073)' {
+        BeforeEach {
+            Mock -CommandName 'Test-IsAdministrator' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $true }
+            Mock -CommandName 'Get-CimInstanceSafe' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ BuildNumber = 19045; Caption = 'Microsoft Windows 10 Pro' }
+            }
+            Mock -CommandName 'Get-ItemProperty' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ EditionID = 'Professional' }
+            } -ParameterFilter { $Name -eq 'EditionID' }
+            Mock -CommandName 'Test-Path' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $true }
+            Mock -CommandName 'Get-SysprepSystemStateIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith { @() }
+            Mock -CommandName 'Get-SysprepGroupPolicyEvidence' -ModuleName 'WbaToolkit.Maintenance' -MockWith { @() }
+            Mock -CommandName 'Get-SysprepAppxProvisioningIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith { @() }
+        }
+        It 'ErrorDetails expoe Message e Source para cada erro' {
+            Mock -CommandName 'Get-CimInstanceSafe' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $null }
+            $r = Test-SysprepEnvironment
+            $r.IsValid            | Should -BeFalse
+            $r.ErrorDetails.Count | Should -Be $r.Errors.Count
+            $det = $r.ErrorDetails | Where-Object { $_.Message -match 'CIM' } | Select-Object -First 1
+            $det.Source   | Should -Be 'Sistema'
+            $det.Message  | Should -Be ($r.Errors | Where-Object { $_ -match 'CIM' } | Select-Object -First 1)
+        }
+        It 'Erro de estado do sistema tem Source EstadoSistema' {
+            Mock -CommandName 'Get-SysprepSystemStateIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ Check = 'Upgrade'; Severity = 'Error'; Message = 'Instalacao atualizada (chave HKLM\SYSTEM\Setup\Upgrade presente).' }
+            }
+            $r = Test-SysprepEnvironment
+            $r.IsValid | Should -BeFalse
+            @($r.ErrorDetails | Where-Object { $_.Source -eq 'EstadoSistema' }).Count | Should -Be 1
+        }
+        It 'Erro de bloqueador Appx tem Source Appx' {
+            Mock -CommandName 'Get-SysprepAppxProvisioningIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{
+                    Name            = 'Microsoft.WindowsCalculator'
+                    PackageFullName = 'Microsoft.WindowsCalculator_11.2607.0.0_x64__8wekyb3d8bbwe'
+                    Version         = '11.2607.0.0'
+                    Architecture    = 'X64'
+                    Publisher       = 'CN=Microsoft'
+                    Users           = @('S-1-5-21-1234567890-1234567890-1234567890-1001')
+                    Reason          = 'InstalledForUserButNotProvisioned'
+                    Severity        = 'Blocker'
+                }
+            }
+            $r = Test-SysprepEnvironment
+            @($r.ErrorDetails | Where-Object { $_.Source -eq 'Appx' }).Count | Should -Be 1
+        }
+        It 'Com AppxPolicy Warn o erro de estado nao ganha Source Appx' {
+            Mock -CommandName 'Get-SysprepSystemStateIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ Check = 'Upgrade'; Severity = 'Error'; Message = 'Instalacao atualizada (chave HKLM\SYSTEM\Setup\Upgrade presente).' }
+            }
+            Mock -CommandName 'Get-SysprepAppxProvisioningIssue' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{
+                    Name            = 'Microsoft.WindowsCalculator'
+                    PackageFullName = 'Microsoft.WindowsCalculator_11.2607.0.0_x64__8wekyb3d8bbwe'
+                    Version         = '11.2607.0.0'
+                    Architecture    = 'X64'
+                    Publisher       = 'CN=Microsoft'
+                    Users           = @('S-1-5-21-1234567890-1234567890-1234567890-1001')
+                    Reason          = 'InstalledForUserButNotProvisioned'
+                    Severity        = 'Blocker'
+                }
+            }
+            $r = Test-SysprepEnvironment -AppxPolicy Warn
+            $r.IsValid                                                            | Should -BeFalse
+            @($r.ErrorDetails | Where-Object { $_.Source -eq 'Appx' }).Count        | Should -Be 0
+            @($r.ErrorDetails | Where-Object { $_.Source -eq 'EstadoSistema' }).Count | Should -Be 1
+        }
+        It 'Errors permanece array de mensagens simples' {
+            Mock -CommandName 'Get-CimInstanceSafe' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $null }
+            $r = Test-SysprepEnvironment
+            $r.Errors.GetType().IsArray | Should -BeTrue
+            @($r.Errors | Where-Object { $_ -isnot [string] }).Count | Should -Be 0
         }
     }
 

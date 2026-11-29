@@ -17,6 +17,14 @@
   em erros de severidade Error (ADR-0016)
 
 ### Corrigido
+- `preparar-imagem-windows.ps1` (BCK-073): quando a pré-verificação falhava por motivo alheio a
+  Appx (ex.: instalação atualizada, chave `HKLM\SYSTEM\Setup\Upgrade`), o resultado era rotulado
+  `BloqueadoAppx` e o operador era apontado para o ciclo de remoção de Appx — que nunca chegava a
+  rodar; agora `BloqueadoAppx` só é usado quando os erros vêm da checagem Appx, e
+  `BloqueadoFalhaPreVerificacao` lista os erros reais no console (os bloqueadores Appx aparecem
+  como bloqueio adicional). O relatório JSON passa a gravar `Erros` e `Avisos` da validação, e
+  `Test-SysprepEnvironment` expõe `ErrorDetails` (mensagem + origem: `Sessao`, `Sistema`,
+  `EstadoSistema`, `Appx`)
 - Dependência de idioma do Windows (BCK-071, ADR 0034): a confirmação da fonte de hora
   (`Sync-ComputerTime`, `diagnosticar-ad-cliente`, doctor do Dropbox) não compara mais o texto traduzido
   do `w32tm`; o proxy WinHTTP é lido do registro em vez do texto do `netsh`; o resultado do `sfc` vem do

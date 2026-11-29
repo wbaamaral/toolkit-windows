@@ -176,6 +176,8 @@ function Save-SysprepPreparationReport {
         SysprepExitCode           = $SysprepExitCode
         SysprepBloqueadores       = @($SysprepBloqueadores)
         IgnorarBloqueadoresAppx   = @($IgnorarBloqueadoresAppx)
+        Erros                     = @($Ambiente.Errors)
+        Avisos                    = @($Ambiente.Warnings)
     }
 
     $jsonPath = Join-Path $Session.Path 'relatorio-preparacao-imagem.json'
@@ -305,13 +307,21 @@ if ($ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
 if (-not $ambiente.IsValid) {
     foreach ($erro in $ambiente.Errors) {
         Write-SysprepLog -Level 'ERROR' -Message $erro
+        Write-Fail "  - $erro"
     }
 
-    $estadoFalha = if ($ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
+    # BloqueadoAppx so quando a falha vem da checagem Appx (BCK-073): SysprepBlockers
+    # preenchido em modo Warn e aviso adicional, nao a causa do bloqueio.
+    $errosNaoAppx = @($ambiente.ErrorDetails | Where-Object { $_.Source -ne 'Appx' }).Count
+    $estadoFalha = if ($errosNaoAppx -eq 0 -and $ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
         Write-Fail 'Sysprep bloqueado: existem pacotes Appx instalados para usuario, mas nao provisionados para todos os usuarios.'
         Write-Fail 'Consulte o log e valide manualmente antes de tentar generalizar a imagem.'
         'BloqueadoAppx'
     } else {
+        Write-Fail 'Pre-verificacao falhou. Corrija os erros acima antes de generalizar a imagem.'
+        if ($ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
+            Write-Warn "Alem disso, $($ambiente.SysprepBlockers.Count) pacote(s) Appx precisarao ser resolvidos antes do sysprep."
+        }
         'BloqueadoFalhaPreVerificacao'
     }
 
@@ -659,15 +669,19 @@ else {
         if (-not $validoEfetivo) {
             foreach ($erro in $validacaoSysprep.Errors) {
                 Write-SysprepLog -Level 'ERROR' -Message $erro
+                Write-Fail "  - $erro"
             }
 
-            $sysprepEstado = if ($validacaoSysprep.SysprepBlockers -and $validacaoSysprep.SysprepBlockers.Count -gt 0) {
+            # Mesma regra da pre-verificacao (BCK-073): a origem do erro decide o
+            # estado, nao a presenca de SysprepBlockers.
+            $errosNaoAppx = @($validacaoSysprep.ErrorDetails | Where-Object { $_.Source -ne 'Appx' }).Count
+            $sysprepEstado = if ($errosNaoAppx -eq 0) {
                 Write-Fail 'Sysprep bloqueado: existem pacotes Appx instalados para usuario, mas nao provisionados para todos os usuarios.'
                 Write-Fail 'Corrija os bloqueadores Appx antes de generalizar a imagem.'
                 'BloqueadoAppx'
             }
             else {
-                Write-Fail 'Sysprep bloqueado: a pre-verificacao obrigatoria falhou.'
+                Write-Fail 'Sysprep bloqueado: a pre-verificacao obrigatoria falhou. Corrija os erros acima.'
                 'BloqueadoFalhaPreVerificacao'
             }
 

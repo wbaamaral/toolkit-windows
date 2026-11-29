@@ -32,7 +32,11 @@
 
     .OUTPUTS
         System.Management.Automation.PSCustomObject
-        Objeto com as propriedades: IsValid, OsVersion, Edition, BuildNumber, Errors, Warnings, SysprepBlockers, AppxIssues, AutoLogonDetectado, GpoDetectado, SystemStateIssues.
+        Objeto com as propriedades: IsValid, OsVersion, Edition, BuildNumber, Errors,
+        ErrorDetails, Warnings, SysprepBlockers, AppxIssues, AutoLogonDetectado,
+        GpoDetectado, SystemStateIssues. Errors traz apenas as mensagens; ErrorDetails
+        traz Message e Source (Sessao, Sistema, EstadoSistema, Appx) para o chamador
+        distinguir a origem da falha.
     #>
     [CmdletBinding()]
     param(
@@ -43,7 +47,7 @@
         [string]$SystemStatePolicy = 'Block'
     )
 
-    $erros     = New-Object 'System.Collections.Generic.List[string]'
+    $erros     = New-Object 'System.Collections.Generic.List[object]'
     $avisos    = New-Object 'System.Collections.Generic.List[string]'
     $bloqueios = New-Object 'System.Collections.Generic.List[object]'
     $appxIssues = New-Object 'System.Collections.Generic.List[object]'
@@ -52,7 +56,7 @@
     $edicao   = ''
 
     if (-not (Test-IsAdministrator)) {
-        $erros.Add('Este script requer execucao como Administrador.')
+        $erros.Add([pscustomobject]@{ Message = 'Este script requer execucao como Administrador.'; Source = 'Sessao' })
     }
 
     # Falha em obter a versao via CIM e impeditiva (nao apenas informativa): sem ela
@@ -64,15 +68,15 @@
             $versaoSO = $so.Caption
         }
         else {
-            $erros.Add('Nao foi possivel obter informacoes do sistema operacional via CIM (verificacao obrigatoria).')
+            $erros.Add([pscustomobject]@{ Message = 'Nao foi possivel obter informacoes do sistema operacional via CIM (verificacao obrigatoria).'; Source = 'Sistema' })
         }
     }
     catch {
-        $erros.Add("Verificacao de versao do SO via CIM falhou: $($_.Exception.Message)")
+        $erros.Add([pscustomobject]@{ Message = "Verificacao de versao do SO via CIM falhou: $($_.Exception.Message)"; Source = 'Sistema' })
     }
 
     if ($buildNum -gt 0 -and $buildNum -lt 10240) {
-        $erros.Add("Sistema operacional nao suportado (build $buildNum). Requer Windows 10 Pro (build 10240+) ou Windows 11.")
+        $erros.Add([pscustomobject]@{ Message = "Sistema operacional nao suportado (build $buildNum). Requer Windows 10 Pro (build 10240+) ou Windows 11."; Source = 'Sistema' })
     }
 
     # Edicao via EditionID (independente de idioma; Caption seria localizado). Sysprep
@@ -82,10 +86,10 @@
             -Name 'EditionID' -ErrorAction Stop).EditionID
     }
     catch {
-        $erros.Add("Nao foi possivel determinar a edicao do Windows (EditionID): $($_.Exception.Message)")
+        $erros.Add([pscustomobject]@{ Message = "Nao foi possivel determinar a edicao do Windows (EditionID): $($_.Exception.Message)"; Source = 'Sistema' })
     }
     if ($edicao -and $edicao -notmatch 'Professional|Enterprise|Education') {
-        $erros.Add("Edicao do Windows nao suportada para sysprep: '$edicao'. Requer Pro, Enterprise ou Education.")
+        $erros.Add([pscustomobject]@{ Message = "Edicao do Windows nao suportada para sysprep: '$edicao'. Requer Pro, Enterprise ou Education."; Source = 'Sistema' })
     }
 
     $sysprepExe = [System.IO.Path]::Combine(
@@ -94,7 +98,7 @@
         'sysprep.exe'
     )
     if (-not (Test-Path -LiteralPath $sysprepExe)) {
-        $erros.Add("sysprep.exe nao encontrado em: $sysprepExe")
+        $erros.Add([pscustomobject]@{ Message = "sysprep.exe nao encontrado em: $sysprepExe"; Source = 'Sistema' })
     }
 
     # Condicoes que o proprio sysprep recusa (BitLocker, upgrade, reinicio pendente) e
@@ -103,7 +107,7 @@
     $estadoSistema = @(Get-SysprepSystemStateIssue)
     foreach ($issue in $estadoSistema) {
         if ($issue.Severity -eq 'Error' -and $SystemStatePolicy -eq 'Block') {
-            $erros.Add($issue.Message)
+            $erros.Add([pscustomobject]@{ Message = $issue.Message; Source = 'EstadoSistema' })
         }
         else {
             $avisos.Add($issue.Message)
@@ -148,7 +152,7 @@
                     $bloqueios.Add($b)
 
                     if ($AppxPolicy -eq 'Block') {
-                        $erros.Add($mensagem)
+                        $erros.Add([pscustomobject]@{ Message = $mensagem; Source = 'Appx' })
                     }
                     else {
                         $avisos.Add($mensagem)
@@ -161,7 +165,7 @@
         }
         catch {
             if ($AppxPolicy -eq 'Block') {
-                $erros.Add($_.Exception.Message)
+                $erros.Add([pscustomobject]@{ Message = $_.Exception.Message; Source = 'Appx' })
             }
             else {
                 $avisos.Add($_.Exception.Message)
@@ -169,12 +173,17 @@
         }
     }
 
+    # ForEach-Object com scriptblock dentro de literal [pscustomobject]@{} lanca
+    # "Argument types do not match" (PS 5.1/7.x); projetar as mensagens antes.
+    $errosMensagens = @($erros | ForEach-Object { $_.Message })
+
     return [pscustomobject]@{
         IsValid            = ($erros.Count -eq 0)
         OsVersion          = $versaoSO
         Edition            = $edicao
         BuildNumber        = $buildNum
-        Errors             = $erros.ToArray()
+        Errors             = $errosMensagens
+        ErrorDetails       = $erros.ToArray()
         Warnings           = $avisos.ToArray()
         SysprepBlockers    = $bloqueios.ToArray()
         AppxIssues         = $appxIssues.ToArray()
