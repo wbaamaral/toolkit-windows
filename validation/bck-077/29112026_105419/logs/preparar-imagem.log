@@ -1,0 +1,11 @@
+﻿2026-11-29 10:54:19 [INFO] Sessao iniciada. ApenasDryRun: False. SemSysprep: False. IgnorarBloqueadoresAppx: . RemoverBloqueadoresAppx: False. RemoverMarcadorUpgrade: False. LiberarArmazenamentoReservado: True.
+2026-11-29 10:54:19 [INFO] SID da maquina antes do Sysprep: S-1-5-21-3930539976-3653677993-3737673430
+2026-11-29 10:54:19 [INFO] ReserveManager exportada: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager -> C:\WBA\Relatorios\preparar-imagem\29112026_105419\backups\reserve-manager.reg
+2026-11-29 10:54:19 [INFO] ReserveManager\ShippedWithReserves = 0 definido.
+2026-11-29 11:19:54 [INFO] StartComponentCleanup concluido (ExitCode 0).
+2026-11-29 11:19:59 [INFO] Servico wuauserv parado.
+2026-11-29 11:19:59 [INFO] Servico bits parado.
+2026-11-29 11:20:00 [INFO] Cache de download do Windows Update limpo: C:\WINDOWS\SoftwareDistribution\Download
+2026-11-29 11:20:00 [INFO] Servico wuauserv reiniciado.
+2026-11-29 11:20:00 [INFO] Servico bits reiniciado.
+2026-11-29 11:20:00 [INFO] Liberacao do armazenamento reservado concluida (ApenasDryRun: False).
