@@ -238,3 +238,13 @@ publicada pelo serviço:
 
 - Nunca versionar tokens, senhas ou chaves. Tokens de publicação ficam só em variáveis de ambiente da sessão.
 - Arquivos binários grandes (PDFs) passam pelo Git LFS, conforme o `.gitattributes`.
+
+## 2. Escopo — este projeto é único e solo
+
+- O `wba-windows-toolkit` (código + `spec/`) é **um projeto único e solo**: não misturar com outros
+  projetos que habitam na pasta `projetos/`, não olhar pastas fora deste repositório e não importar
+  processos, skills ou ferramentas de fora.
+- Se algo não existir aqui (framework, skill, comando), a resposta é **"não tem neste projeto"** —
+  sem procurar em outros lugares.
+- Soluções simples primeiro: o ciclo definido neste documento (spec → BCK → código → evidência) já
+  resolve; não complicar o que é simples.
