@@ -466,7 +466,7 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
         }
 
         It 'Avisa dos bloqueadores Appx como bloqueio adicional quando a falha e de outra origem' {
-            $script:conteudo | Should -Match 'Alem disso, \$\(\$ambiente\.SysprepBlockers\.Count\) pacote\(s\) Appx precisarao ser resolvidos'
+            $script:conteudo | Should -Match 'Alem disso, \$\(\$appxRestantes\.Count\) pacote\(s\) Appx precisarao ser resolvidos'
         }
 
         It 'Relatorio JSON grava Erros e Avisos da validacao' {
@@ -497,8 +497,18 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $iPrompt    | Should -BeGreaterThan $iConfirmar
         }
 
-        It 'Lista na simulacao o que seria removido (preview/dry-run)' {
-            $script:conteudo | Should -Match 'sera removido: \$\(\$bPrev\.PackageFullName\)'
+        It 'A remocao acontece logo apos a deteccao, antes do bloqueio por pre-verificacao' {
+            $iRemocao = $script:conteudo.IndexOf('Remocao autorizada por -RemoverBloqueadoresAppx')
+            $iSaida   = $script:conteudo.IndexOf('Pre-verificacao falhou')
+            $iSysprep = $script:conteudo.IndexOf('Execucao do sysprep.exe')
+            $iRemocao | Should -BeGreaterThan 0
+            $iSaida   | Should -BeGreaterThan $iRemocao
+            $iSysprep | Should -BeGreaterThan $iRemocao
+        }
+
+        It 'Com -ApenasDryRun apenas lista o que seria removido, sem remover' {
+            $script:conteudo | Should -Match 'seria removido: \$\(\$bloqueadorRemocao\.PackageFullName\)'
+            $script:conteudo | Should -Match 'seria removido \(ApenasDryRun\)'
         }
 
         It 'Registra cada remocao: log, acumulador e AppxRemovidos no JSON' {

@@ -42,9 +42,12 @@
     Sem esta opcao, os backups sao removidos antes do sysprep.
 
 .PARAMETER RemoverBloqueadoresAppx
-    Remove os bloqueadores Appx detectados sem prompt por pacote. A autorizacao e o
-    proprio switch: cada remocao e gravada no log e no relatorio (AppxRemovidos).
-    Sem o switch, cada bloqueador e oferecido individualmente ao operador.
+    Remove os bloqueadores Appx detectados sem prompt por pacote. A remocao acontece
+    logo apos a deteccao, como passo proprio — antes dos tweaks, das confirmacoes e
+    da oferta do sysprep, e mesmo que o ambiente venha a ficar bloqueado depois.
+    Cada remocao e gravada no log e no relatorio (AppxRemovidos). Com -ApenasDryRun
+    apenas lista o que seria removido. Sem o switch, cada bloqueador e oferecido
+    individualmente ao operador no ciclo do sysprep.
 
 .PARAMETER Help
     Exibe a ajuda resumida do script e encerra.
@@ -313,6 +316,51 @@ if ($ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
     Write-SysprepLog -Level 'WARN' -Message "Appx em modo aviso: $($ambiente.SysprepBlockers.Count) possivel(is) bloqueador(es)."
 }
 
+# Pacotes Appx removidos nesta sessao (BCK-074): log, relatorio e reuso pelo ciclo.
+$appxRemovidos = @()
+
+# Remocao explicita de bloqueadores (BCK-074): o switch -RemoverBloqueadoresAppx e a
+# autorizacao do operador e a remocao acontece aqui, logo apos a deteccao — nao
+# depende da oferta do sysprep nem das confirmacoes seguintes. -ApenasDryRun apenas lista.
+if ($RemoverBloqueadoresAppx) {
+    $paraRemoverAppx = @($ambiente.SysprepBlockers | Where-Object {
+        -not ($IgnorarBloqueadoresAppx -and $_.Name -in $IgnorarBloqueadoresAppx)
+    })
+    if ($paraRemoverAppx.Count -gt 0) {
+        Write-Section 'Removendo bloqueadores Appx (-RemoverBloqueadoresAppx)'
+        foreach ($bloqueadorRemocao in $paraRemoverAppx) {
+            if ($ApenasDryRun) {
+                Write-Info "  [APPX] seria removido: $($bloqueadorRemocao.PackageFullName)"
+                Write-SysprepLog -Message "[APPX] seria removido (ApenasDryRun): $($bloqueadorRemocao.PackageFullName)"
+                continue
+            }
+            Write-SysprepLog -Message "Remocao autorizada por -RemoverBloqueadoresAppx: $($bloqueadorRemocao.PackageFullName)"
+            try {
+                Remove-AppxPackage -Package $bloqueadorRemocao.PackageFullName -AllUsers -ErrorAction Stop
+                Write-Ok "Removido: $($bloqueadorRemocao.Name)"
+                Write-SysprepLog -Message "Appx removido: $($bloqueadorRemocao.PackageFullName)"
+                $appxRemovidos += [pscustomobject]@{
+                    Name            = $bloqueadorRemocao.Name
+                    PackageFullName = $bloqueadorRemocao.PackageFullName
+                }
+            }
+            catch {
+                Write-Warn "Falha ao remover '$($bloqueadorRemocao.Name)': $($_.Exception.Message)"
+                Write-SysprepLog -Level 'WARN' -Message "Falha ao remover $($bloqueadorRemocao.PackageFullName): $($_.Exception.Message)"
+            }
+        }
+    }
+}
+
+# Bloqueadores que continuam a resolver: detectados menos os ja removidos (e menos os
+# ignorados por -IgnorarBloqueadoresAppx, que o operador assumiu).
+$appxRestantes = @($ambiente.SysprepBlockers | Where-Object {
+    $pfn       = $_.PackageFullName
+    $ignorado  = ($IgnorarBloqueadoresAppx -and $_.Name -in $IgnorarBloqueadoresAppx)
+    $removido  = [bool]($appxRemovidos | Where-Object { $_.PackageFullName -eq $pfn })
+    (-not $ignorado) -and (-not $removido)
+})
+
 if (-not $ambiente.IsValid) {
     foreach ($erro in $ambiente.Errors) {
         Write-SysprepLog -Level 'ERROR' -Message $erro
@@ -322,14 +370,14 @@ if (-not $ambiente.IsValid) {
     # BloqueadoAppx so quando a falha vem da checagem Appx (BCK-073): SysprepBlockers
     # preenchido em modo Warn e aviso adicional, nao a causa do bloqueio.
     $errosNaoAppx = @($ambiente.ErrorDetails | Where-Object { $_.Source -ne 'Appx' }).Count
-    $estadoFalha = if ($errosNaoAppx -eq 0 -and $ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
+    $estadoFalha = if ($errosNaoAppx -eq 0 -and $appxRestantes.Count -gt 0) {
         Write-Fail 'Sysprep bloqueado: existem pacotes Appx instalados para usuario, mas nao provisionados para todos os usuarios.'
         Write-Fail 'Consulte o log e valide manualmente antes de tentar generalizar a imagem.'
         'BloqueadoAppx'
     } else {
         Write-Fail 'Pre-verificacao falhou. Corrija os erros acima antes de generalizar a imagem.'
-        if ($ambiente.SysprepBlockers -and $ambiente.SysprepBlockers.Count -gt 0) {
-            Write-Warn "Alem disso, $($ambiente.SysprepBlockers.Count) pacote(s) Appx precisarao ser resolvidos antes do sysprep."
+        if ($appxRestantes.Count -gt 0) {
+            Write-Warn "Alem disso, $($appxRestantes.Count) pacote(s) Appx precisarao ser resolvidos antes do sysprep."
         }
         'BloqueadoFalhaPreVerificacao'
     }
@@ -342,6 +390,7 @@ if (-not $ambiente.IsValid) {
             -SysprepEstado       $estadoFalha `
             -SysprepBloqueado    $true `
             -SysprepBloqueadores @($ambiente.SysprepBlockers) `
+            -AppxRemovidos       @($appxRemovidos) `
             -MachineSid          $machineSid
         Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
     }
@@ -383,18 +432,6 @@ if (-not $SemSysprep) {
     }
     if ($IgnorarBloqueadoresAppx -and $IgnorarBloqueadoresAppx.Count -gt 0) {
         Write-Info "  [APPX] Ignorados (fora do ciclo interativo, Sysprep liberado): $($IgnorarBloqueadoresAppx -join ', ')"
-    }
-    if ($RemoverBloqueadoresAppx) {
-        Write-Info '  [APPX] -RemoverBloqueadoresAppx: bloqueadores detectados serao removidos sem prompt por pacote'
-        $paraRemoverPreview = @($ambiente.SysprepBlockers | Where-Object {
-            -not ($IgnorarBloqueadoresAppx -and $_.Name -in $IgnorarBloqueadoresAppx)
-        })
-        foreach ($bPrev in $paraRemoverPreview) {
-            Write-Info "  [APPX]   sera removido: $($bPrev.PackageFullName)"
-        }
-        if ($paraRemoverPreview.Count -eq 0) {
-            Write-Info '  [APPX]   nenhum bloqueador para remover neste momento'
-        }
     }
     if ($CopiarRelatorioPara) {
         Write-Info "  [ARTEFATOS] Sessao copiada para '$CopiarRelatorioPara' antes do sysprep"

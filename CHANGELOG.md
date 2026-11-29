@@ -4,9 +4,11 @@
 
 ### Adicionado
 - `preparar-imagem-windows.ps1`: parâmetro `-RemoverBloqueadoresAppx` (BCK-074) — remove os
-  bloqueadores Appx detectados sem prompt por pacote, com autorização explícita do operador
-  (o próprio switch), preview do que será removido na fase de simulação (também com
-  `-ApenasDryRun`), log detalhado por remoção e `AppxRemovidos` no relatório JSON. Sem o
+  bloqueadores Appx detectados (`Remove-AppxPackage -AllUsers`) com autorização explícita do
+  operador (o próprio switch). A remoção acontece **logo após a detecção**, como passo próprio:
+  não depende da oferta do sysprep nem das confirmações e roda mesmo que o ambiente venha a
+  ficar bloqueado depois (ex.: instalação atualizada). Com `-ApenasDryRun` apenas lista o que
+  seria removido; cada remoção é gravada no log e em `AppxRemovidos` no relatório JSON. Sem o
   switch, cada bloqueador continua sendo oferecido individualmente
 - `scripts/diagnosticar-dropbox.ps1` e `scripts/auditar-arquivos-dropbox.ps1`: doctor de
   diagnóstico de saúde do cliente Dropbox (processo, instalação, espaço em disco,
