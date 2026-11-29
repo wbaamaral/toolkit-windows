@@ -580,4 +580,45 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $script:conteudo | Should -Match 'Sessao RDP detectada'
         }
     }
+
+    Context 'preparar-imagem-windows.ps1 - liberacao do armazenamento reservado (BCK-077)' {
+        BeforeAll {
+            $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
+            $tokens = $null; $erros = $null
+            $script:ast = [System.Management.Automation.Language.Parser]::ParseFile($script:scriptPath, [ref]$tokens, [ref]$erros)
+        }
+
+        It 'Expoe -LiberarArmazenamentoReservado no bloco param e na ajuda' {
+            $nomes = @($script:ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
+            $nomes | Should -Contain 'LiberarArmazenamentoReservado'
+            $script:conteudo | Should -Match 'LiberarArmazenamentoReservado Ajusta o armazenamento reservado'
+        }
+
+        It 'Roda antes da pre-verificacao e encerra pedindo reinicio' {
+            $iPasso = $script:conteudo.IndexOf('Liberando armazenamento reservado')
+            $iPrev  = $script:conteudo.IndexOf('Verificacao de pre-requisitos')
+            $iFim   = $script:conteudo.IndexOf('REINICIE a VM e execute o script novamente')
+            $iPasso | Should -BeGreaterThan 0
+            $iPrev  | Should -BeGreaterThan $iPasso
+            $iFim   | Should -BeGreaterThan $iPasso
+        }
+
+        It 'Aplica a chave com backup e usa o modulo para o StartComponentCleanup' {
+            $script:conteudo | Should -Match 'reserve-manager\.reg'
+            $script:conteudo | Should -Match 'ShippedWithReserves'
+            $script:conteudo | Should -Match 'Invoke-ComponentStoreCleanup -Level Standard'
+        }
+
+        It 'Limpa o cache de update e devolve os servicos ao final' {
+            $script:conteudo | Should -Match 'SoftwareDistribution\\Download'
+            $script:conteudo | Should -Match 'Stop-Service -Name \$nomeServico -Force'
+            $script:conteudo | Should -Match 'Start-Service -Name \$nomeServico'
+        }
+
+        It 'Com -ApenasDryRun apenas lista os passos' {
+            $script:conteudo | Should -Match '\[RESERVADO\] seria definido'
+            $script:conteudo | Should -Match '\[RESERVADO\] seria executado'
+            $script:conteudo | Should -Match '\[RESERVADO\] seria limpo'
+        }
+    }
 }

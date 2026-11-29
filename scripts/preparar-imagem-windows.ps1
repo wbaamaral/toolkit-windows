@@ -57,6 +57,15 @@
     nao torna a generalizacao suportada pela Microsoft — para imagem corporativa,
     instalacao limpa continua sendo o caminho recomendado.
 
+.PARAMETER LiberarArmazenamentoReservado
+    Ajusta o armazenamento reservado do Windows para o sysprep deixar de recusar
+    com 0x800F0975 (reserved storage em uso por atualizacao). Aplica tres passos:
+    grava ReserveManager\ShippedWithReserves = 0 (com backup da chave quando
+    existir), executa StartComponentCleanup (DISM, nivel Standard) e limpa o cache
+    de download do Windows Update. Ao final, ENCERRA instruindo o reinicio da VM —
+    o efeito so vale apos o reboot; execute o script de novo para o fluxo normal.
+    Com -ApenasDryRun apenas lista os passos. Use este parametro sozinho.
+
 .PARAMETER Help
     Exibe a ajuda resumida do script e encerra.
 
@@ -89,6 +98,7 @@ param(
     [string[]]$IgnorarBloqueadoresAppx = @(),
     [switch]$RemoverBloqueadoresAppx,
     [switch]$RemoverMarcadorUpgrade,
+    [switch]$LiberarArmazenamentoReservado,
     [string]$CopiarRelatorioPara,
     [switch]$ManterArtefatosNaImagem,
     [switch]$Help
@@ -221,6 +231,7 @@ function Show-Help {
     Write-Host "  -IgnorarBloqueadoresAppx <pkgs> Lista de pacotes Appx a ignorar na pre-verificacao."
     Write-Host "  -RemoverBloqueadoresAppx Remove os bloqueadores Appx detectados sem prompt por pacote."
     Write-Host "  -RemoverMarcadorUpgrade Remove a chave HKLM\SYSTEM\Setup\Upgrade (com backup)."
+    Write-Host "  -LiberarArmazenamentoReservado Ajusta o armazenamento reservado (0x800F0975) e pede reinicio."
     Write-Host "  -CopiarRelatorioPara '<dir>' Copia a sessao para fora da imagem antes do sysprep."
     Write-Host "  -ManterArtefatosNaImagem Nao remove backups e sessao local antes do sysprep."
     Write-Host "  -Help              Esta ajuda."
@@ -248,7 +259,7 @@ $script:Session = Initialize-ScriptSession `
     -BasePath $Path `
     -ExecutionMode 'Preparacao'
 
-Write-SysprepLog -Message "Sessao iniciada. ApenasDryRun: $ApenasDryRun. SemSysprep: $SemSysprep. IgnorarBloqueadoresAppx: $($IgnorarBloqueadoresAppx -join ', '). RemoverBloqueadoresAppx: $RemoverBloqueadoresAppx. RemoverMarcadorUpgrade: $RemoverMarcadorUpgrade."
+Write-SysprepLog -Message "Sessao iniciada. ApenasDryRun: $ApenasDryRun. SemSysprep: $SemSysprep. IgnorarBloqueadoresAppx: $($IgnorarBloqueadoresAppx -join ', '). RemoverBloqueadoresAppx: $RemoverBloqueadoresAppx. RemoverMarcadorUpgrade: $RemoverMarcadorUpgrade. LiberarArmazenamentoReservado: $LiberarArmazenamentoReservado."
 Write-Info "Relatorios em: $($script:Session.Path)"
 
 # ─── sid da maquina ───────────────────────────────────────────────────────────
@@ -307,6 +318,100 @@ if ($RemoverMarcadorUpgrade -and (Test-Path -LiteralPath 'HKLM:\SYSTEM\Setup\Upg
             Write-SysprepLog -Level 'WARN' -Message "Exportacao da chave de upgrade falhou (codigo $exportExit); remocao ignorada."
         }
     }
+}
+
+# ─── armazenamento reservado ───────────────────────────────────────────────────────────
+
+# Ajuste do 0x800F0975 (BCK-077): com o armazenamento reservado em uso por atualizacao ou
+# servicing, o sysprep recusa ("Audit mode cannot be turned on if reserved storage is in
+# use"). O parametro aplica o ajuste e ENCERRA: o efeito so vale apos reiniciar a VM.
+if ($LiberarArmazenamentoReservado) {
+    Write-Section 'Liberando armazenamento reservado (-LiberarArmazenamentoReservado)'
+    Write-Warn 'Apos os ajustes, e OBRIGATORIO reiniciar a VM antes do fluxo de preparacao/sysprep.'
+
+    if ($ApenasDryRun) {
+        Write-Info '  [RESERVADO] seria definido: ReserveManager\ShippedWithReserves = 0 (com backup da chave)'
+        Write-Info '  [RESERVADO] seria executado: StartComponentCleanup (DISM, nivel Standard)'
+        Write-Info '  [RESERVADO] seria limpo: C:\Windows\SoftwareDistribution\Download'
+        Write-SysprepLog -Message '[RESERVADO] ApenasDryRun: nenhum ajuste aplicado.'
+        Write-Ok 'Simulacao concluida. Nenhum ajuste foi aplicado.'
+    }
+    else {
+        $reservaChave = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager'
+        $reservaPath  = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager'
+        if (-not (Test-Path -LiteralPath $script:Session.BackupsPath -PathType Container)) {
+            New-Item -ItemType Directory -Path $script:Session.BackupsPath -Force | Out-Null
+        }
+        if (Test-Path -LiteralPath $reservaPath) {
+            $reservaBackup = Join-Path $script:Session.BackupsPath 'reserve-manager.reg'
+            $prevEAP = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            $null = & reg.exe export $reservaChave $reservaBackup /y 2>&1
+            $exportExit = $LASTEXITCODE
+            $ErrorActionPreference = $prevEAP
+            if ($exportExit -eq 0) {
+                Write-SysprepLog -Message "ReserveManager exportada: $reservaPath -> $reservaBackup"
+            }
+            else {
+                Write-Warn "Falha ao exportar $reservaPath (reg.exe codigo $exportExit); prosseguindo (ajuste e reversivel)."
+                Write-SysprepLog -Level 'WARN' -Message "Exportacao de ReserveManager falhou (codigo $exportExit)."
+            }
+        }
+        New-Item -Path $reservaPath -Force | Out-Null
+        Set-ItemProperty -Path $reservaPath -Name 'ShippedWithReserves' -Value 0 -Type DWord
+        Write-Ok 'ShippedWithReserves = 0 definido (armazenamento reservado desativado na imagem).'
+        Write-SysprepLog -Message 'ReserveManager\ShippedWithReserves = 0 definido.'
+
+        Write-Info 'Executando StartComponentCleanup (DISM) — pode demorar...'
+        $resultadoDism = Invoke-ComponentStoreCleanup -Level Standard -Confirm:$false
+        if ($resultadoDism.Success) {
+            Write-Ok "Component store limpo (ExitCode $($resultadoDism.ExitCode))."
+            Write-SysprepLog -Message "StartComponentCleanup concluido (ExitCode $($resultadoDism.ExitCode))."
+        }
+        else {
+            Write-Warn "StartComponentCleanup falhou (ExitCode $($resultadoDism.ExitCode)); reinicie mesmo assim."
+            Write-SysprepLog -Level 'WARN' -Message "StartComponentCleanup falhou (ExitCode $($resultadoDism.ExitCode))."
+        }
+
+        Write-Info 'Limpando o cache de download do Windows Update...'
+        $servicosUpdate = @('wuauserv', 'bits')
+        foreach ($nomeServico in $servicosUpdate) {
+            try {
+                Stop-Service -Name $nomeServico -Force -ErrorAction Stop
+                Write-SysprepLog -Message "Servico $nomeServico parado."
+            }
+            catch {
+                Write-SysprepLog -Level 'WARN' -Message "Nao foi possivel parar ${nomeServico}: $($_.Exception.Message)"
+            }
+        }
+        $cacheUpdate = Join-Path $env:SystemRoot 'SoftwareDistribution\Download'
+        try {
+            if (Test-Path -LiteralPath $cacheUpdate) {
+                Get-ChildItem -LiteralPath $cacheUpdate -Force -ErrorAction SilentlyContinue |
+                    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            Write-Ok "Cache de atualizacao limpo: $cacheUpdate"
+            Write-SysprepLog -Message "Cache de download do Windows Update limpo: $cacheUpdate"
+        }
+        catch {
+            Write-Warn "Nao foi possivel limpar o cache de atualizacao: $($_.Exception.Message)"
+            Write-SysprepLog -Level 'WARN' -Message "Falha ao limpar cache de update: $($_.Exception.Message)"
+        }
+        foreach ($nomeServico in $servicosUpdate) {
+            try {
+                Start-Service -Name $nomeServico -ErrorAction Stop
+                Write-SysprepLog -Message "Servico $nomeServico reiniciado."
+            }
+            catch {
+                Write-SysprepLog -Level 'WARN' -Message "Nao foi possivel reiniciar ${nomeServico}: $($_.Exception.Message)"
+            }
+        }
+
+        Write-Ok 'Ajustes aplicados. REINICIE a VM e execute o script novamente para o fluxo de preparacao/sysprep.'
+    }
+
+    Write-SysprepLog -Message "Liberacao do armazenamento reservado concluida (ApenasDryRun: $ApenasDryRun)."
+    exit 0
 }
 
 # ─── pre-verificacao ──────────────────────────────────────────────────────────

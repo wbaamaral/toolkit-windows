@@ -3,6 +3,12 @@
 ## [Não lançado]
 
 ### Adicionado
+- `preparar-imagem-windows.ps1`: parâmetro `-LiberarArmazenamentoReservado` (BCK-077) — aplica o
+  ajuste do armazenamento reservado (causa raiz do `0x800F0975`, *"reserved storage is in use"*,
+  que faz o sysprep recusar): grava `ReserveManager\ShippedWithReserves = 0` (com backup da chave),
+  executa `StartComponentCleanup` (DISM, nível Standard) e limpa o cache de download do Windows
+  Update. Ao final encerra instruindo o **reinício da VM** — o efeito só vale após o reboot;
+  execute o script de novo para o fluxo normal. Com `-ApenasDryRun` apenas lista os passos
 - `preparar-imagem-windows.ps1`: parâmetro `-RemoverMarcadorUpgrade` (BCK-075) — remove a chave
   `HKLM\SYSTEM\Setup\Upgrade` (marcador de instalação atualizada) antes da pré-verificação, com
   backup reversível via `reg export` antes de apagar (sem exportação, não remove), log e
