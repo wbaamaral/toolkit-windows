@@ -41,6 +41,11 @@
     Mantem na imagem a pasta da sessao, incluindo os backups do NTUSER.DAT e das diretivas.
     Sem esta opcao, os backups sao removidos antes do sysprep.
 
+.PARAMETER RemoverBloqueadoresAppx
+    Remove os bloqueadores Appx detectados sem prompt por pacote. A autorizacao e o
+    proprio switch: cada remocao e gravada no log e no relatorio (AppxRemovidos).
+    Sem o switch, cada bloqueador e oferecido individualmente ao operador.
+
 .PARAMETER Help
     Exibe a ajuda resumida do script e encerra.
 
@@ -71,6 +76,7 @@ param(
     [Alias('DiretorioSaida')]
     [string]$Path,
     [string[]]$IgnorarBloqueadoresAppx = @(),
+    [switch]$RemoverBloqueadoresAppx,
     [string]$CopiarRelatorioPara,
     [switch]$ManterArtefatosNaImagem,
     [switch]$Help
@@ -152,6 +158,7 @@ function Save-SysprepPreparationReport {
         [bool]$SysprepBloqueado    = $false,
         $SysprepExitCode           = $null,
         [object[]]$SysprepBloqueadores = @(),
+        [object[]]$AppxRemovidos = @(),
         [string]$MachineSid        = ''
     )
     $aplicados = @($Resultados | Where-Object { $_.Success })
@@ -175,6 +182,7 @@ function Save-SysprepPreparationReport {
         SysprepBloqueado          = $SysprepBloqueado
         SysprepExitCode           = $SysprepExitCode
         SysprepBloqueadores       = @($SysprepBloqueadores)
+        AppxRemovidos             = @($AppxRemovidos)
         IgnorarBloqueadoresAppx   = @($IgnorarBloqueadoresAppx)
         Erros                     = @($Ambiente.Errors)
         Avisos                    = @($Ambiente.Warnings)
@@ -199,6 +207,7 @@ function Show-Help {
     Write-Host "  -ConfirmarSysprep  Confirma a execucao do sysprep /generalize (destrutivo)."
     Write-Host "  -DiretorioSaida '<dir>' Raiz de relatorios. Padrao: ReportsRoot persistente ou C:\WBA\Relatorios"
     Write-Host "  -IgnorarBloqueadoresAppx <pkgs> Lista de pacotes Appx a ignorar na pre-verificacao."
+    Write-Host "  -RemoverBloqueadoresAppx Remove os bloqueadores Appx detectados sem prompt por pacote."
     Write-Host "  -CopiarRelatorioPara '<dir>' Copia a sessao para fora da imagem antes do sysprep."
     Write-Host "  -ManterArtefatosNaImagem Nao remove backups e sessao local antes do sysprep."
     Write-Host "  -Help              Esta ajuda."
@@ -226,7 +235,7 @@ $script:Session = Initialize-ScriptSession `
     -BasePath $Path `
     -ExecutionMode 'Preparacao'
 
-Write-SysprepLog -Message "Sessao iniciada. ApenasDryRun: $ApenasDryRun. SemSysprep: $SemSysprep. IgnorarBloqueadoresAppx: $($IgnorarBloqueadoresAppx -join ', ')."
+Write-SysprepLog -Message "Sessao iniciada. ApenasDryRun: $ApenasDryRun. SemSysprep: $SemSysprep. IgnorarBloqueadoresAppx: $($IgnorarBloqueadoresAppx -join ', '). RemoverBloqueadoresAppx: $RemoverBloqueadoresAppx."
 Write-Info "Relatorios em: $($script:Session.Path)"
 
 # ─── sid da maquina ───────────────────────────────────────────────────────────
@@ -374,6 +383,18 @@ if (-not $SemSysprep) {
     }
     if ($IgnorarBloqueadoresAppx -and $IgnorarBloqueadoresAppx.Count -gt 0) {
         Write-Info "  [APPX] Ignorados (fora do ciclo interativo, Sysprep liberado): $($IgnorarBloqueadoresAppx -join ', ')"
+    }
+    if ($RemoverBloqueadoresAppx) {
+        Write-Info '  [APPX] -RemoverBloqueadoresAppx: bloqueadores detectados serao removidos sem prompt por pacote'
+        $paraRemoverPreview = @($ambiente.SysprepBlockers | Where-Object {
+            -not ($IgnorarBloqueadoresAppx -and $_.Name -in $IgnorarBloqueadoresAppx)
+        })
+        foreach ($bPrev in $paraRemoverPreview) {
+            Write-Info "  [APPX]   sera removido: $($bPrev.PackageFullName)"
+        }
+        if ($paraRemoverPreview.Count -eq 0) {
+            Write-Info '  [APPX]   nenhum bloqueador para remover neste momento'
+        }
     }
     if ($CopiarRelatorioPara) {
         Write-Info "  [ARTEFATOS] Sessao copiada para '$CopiarRelatorioPara' antes do sysprep"
@@ -538,6 +559,8 @@ $sysprepExecutado = $false
 $sysprepExitCode  = $null
 # So e preenchida quando o sysprep e tentado; o relatorio a consulta mesmo com -SemSysprep (StrictMode).
 $validacaoSysprep = $null
+# Pacotes Appx removidos no ciclo (-RemoverBloqueadoresAppx ou confirmacao por pacote).
+$appxRemovidos = @()
 
 if ($SemSysprep) {
     $sysprepEstado = 'IgnoradoPorParametro'
@@ -607,6 +630,7 @@ else {
                         -SysprepEstado       'BloqueadoAppx' `
                         -SysprepBloqueado    $true `
                         -SysprepBloqueadores @($appxUltimoScan.SysprepBlockers) `
+                        -AppxRemovidos       @($appxRemovidos) `
                         -MachineSid          $machineSid
                     Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
                     Write-Ok "Relatorio JSON: $jsonSaida"
@@ -614,7 +638,11 @@ else {
                     exit 1
                 }
 
-                $removerAppx = if ($Confirmar) {
+                $removerAppx = if ($RemoverBloqueadoresAppx) {
+                    Write-SysprepLog -Message "Remocao autorizada por -RemoverBloqueadoresAppx: $($bloqueador.PackageFullName)"
+                    Write-Info "Removendo por -RemoverBloqueadoresAppx: $($bloqueador.Name)"
+                    $true
+                } elseif ($Confirmar) {
                     Write-SysprepLog -Message "Remocao automatica por -Confirmar: $($bloqueador.PackageFullName)"
                     Write-Warn "Removendo automaticamente (-Confirmar): $($bloqueador.Name)"
                     $true
@@ -634,6 +662,7 @@ else {
                         -SysprepEstado       'CanceladoPeloOperador' `
                         -SysprepBloqueado    $true `
                         -SysprepBloqueadores @($appxUltimoScan.SysprepBlockers) `
+                        -AppxRemovidos       @($appxRemovidos) `
                         -MachineSid          $machineSid
                     Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
                     Write-Ok "Relatorio JSON: $jsonSaida"
@@ -646,6 +675,10 @@ else {
                     Remove-AppxPackage -Package $bloqueador.PackageFullName -AllUsers -ErrorAction Stop
                     Write-Ok "Removido: $($bloqueador.Name)"
                     Write-SysprepLog -Message "Appx removido: $($bloqueador.PackageFullName)"
+                    $appxRemovidos += [pscustomobject]@{
+                        Name            = $bloqueador.Name
+                        PackageFullName = $bloqueador.PackageFullName
+                    }
                 }
                 catch {
                     [void]$appxRemocaoFalhou.Add($bloqueador.PackageFullName)
@@ -692,6 +725,7 @@ else {
                 -SysprepEstado        $sysprepEstado `
                 -SysprepBloqueado     $true `
                 -SysprepBloqueadores  @($validacaoSysprep.SysprepBlockers) `
+                -AppxRemovidos        @($appxRemovidos) `
                 -MachineSid           $machineSid
             Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
             Write-Ok "Relatorio JSON: $jsonSaida"
@@ -710,6 +744,7 @@ else {
             -SysprepEstado       $sysprepEstado `
             -SysprepExecutado    $true `
             -SysprepBloqueadores @($validacaoSysprep.SysprepBlockers) `
+            -AppxRemovidos       @($appxRemovidos) `
             -MachineSid          $machineSid
         Write-SysprepLog -Message "Relatorio gravado antes do sysprep: $jsonSaida"
 
@@ -732,6 +767,7 @@ else {
                 -SysprepEstado       'BloqueadoArtefatos' `
                 -SysprepBloqueado    $true `
                 -SysprepBloqueadores @($validacaoSysprep.SysprepBlockers) `
+                -AppxRemovidos       @($appxRemovidos) `
                 -MachineSid          $machineSid
             Write-Title "Sessao encerrada com bloqueio: $($script:Session.Path)"
             exit 1
@@ -799,6 +835,7 @@ $jsonPath = Save-SysprepPreparationReport `
     -SysprepExecutado    $sysprepExecutado `
     -SysprepExitCode     $sysprepExitCode `
     -SysprepBloqueadores @($ambienteFinal.SysprepBlockers) `
+    -AppxRemovidos       @($appxRemovidos) `
     -MachineSid          $machineSid
 
 Write-SysprepLog -Message 'Sessao encerrada.'

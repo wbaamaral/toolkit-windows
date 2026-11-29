@@ -474,4 +474,42 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $script:conteudo | Should -Match 'Avisos\s+= @\(\$Ambiente\.Warnings\)'
         }
     }
+
+    Context 'preparar-imagem-windows.ps1 - remocao explicita de Appx (BCK-074)' {
+        BeforeAll {
+            $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
+            $tokens = $null; $erros = $null
+            $script:ast = [System.Management.Automation.Language.Parser]::ParseFile($script:scriptPath, [ref]$tokens, [ref]$erros)
+        }
+
+        It 'Expoe -RemoverBloqueadoresAppx no bloco param e na ajuda' {
+            $nomes = @($script:ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
+            $nomes | Should -Contain 'RemoverBloqueadoresAppx'
+            $script:conteudo | Should -Match 'RemoverBloqueadoresAppx Remove os bloqueadores Appx detectados'
+        }
+
+        It 'Com o switch, a remocao vem antes de -Confirmar e do prompt por pacote' {
+            $iSwitch   = $script:conteudo.IndexOf('Remocao autorizada por -RemoverBloqueadoresAppx')
+            $iConfirmar = $script:conteudo.IndexOf('Remocao automatica por -Confirmar')
+            $iPrompt   = $script:conteudo.IndexOf('Deseja remover?')
+            $iSwitch    | Should -BeGreaterThan 0
+            $iConfirmar | Should -BeGreaterThan $iSwitch
+            $iPrompt    | Should -BeGreaterThan $iConfirmar
+        }
+
+        It 'Lista na simulacao o que seria removido (preview/dry-run)' {
+            $script:conteudo | Should -Match 'sera removido: \$\(\$bPrev\.PackageFullName\)'
+        }
+
+        It 'Registra cada remocao: log, acumulador e AppxRemovidos no JSON' {
+            $script:conteudo | Should -Match '\$appxRemovidos \+= \[pscustomobject\]'
+            $script:conteudo | Should -Match 'AppxRemovidos\s+= @\(\$AppxRemovidos\)'
+            @([regex]::Matches($script:conteudo, '-AppxRemovidos\s+@\(\$appxRemovidos\)')).Count |
+                Should -BeGreaterOrEqual 6
+        }
+
+        It 'Sem o switch o prompt por pacote continua sendo o padrao' {
+            $script:conteudo | Should -Match 'Read-YesNo'
+        }
+    }
 }
