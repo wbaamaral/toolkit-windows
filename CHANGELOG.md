@@ -3,6 +3,11 @@
 ## [Não lançado]
 
 ### Adicionado
+- `preparar-imagem-windows.ps1`: parâmetro `-RemoverMarcadorUpgrade` (BCK-075) — remove a chave
+  `HKLM\SYSTEM\Setup\Upgrade` (marcador de instalação atualizada) antes da pré-verificação, com
+  backup reversível via `reg export` antes de apagar (sem exportação, não remove), log e
+  `-ApenasDryRun` só informativo. Não toca na ativação do Windows; um aviso lembra que a
+  remoção não torna a generalização suportada pela Microsoft
 - `preparar-imagem-windows.ps1`: parâmetro `-RemoverBloqueadoresAppx` (BCK-074) — remove os
   bloqueadores Appx detectados (`Remove-AppxPackage -AllUsers`) com autorização explícita do
   operador (o próprio switch). A remoção acontece **logo após a detecção**, como passo próprio:
@@ -24,6 +29,13 @@
   em erros de severidade Error (ADR-0016)
 
 ### Corrigido
+- `preparar-imagem-windows.ps1` (BCK-076): o `sysprep.exe` retornava `ExitCode 0` mesmo tendo
+  falhado (ex.: `0x800F0975`, armazenamento reservado em uso por atualização) e o relatório
+  marcava `Concluido` sem generalizar nada. Agora `Concluido` exige evidência — o
+  `setuperr.log` do Panther intacto após a chamada; havendo erro novo, o estado é `Falhou`
+  com as últimas linhas do `setuperr.log` exibidas e saída com código ≠ 0. Também: o
+  `AppxRemovidos` do relatório JSON não é mais zerado depois das remoções; aviso quando a
+  sessão é RDP (o sysprep exige console)
 - `preparar-imagem-windows.ps1` (BCK-073): quando a pré-verificação falhava por motivo alheio a
   Appx (ex.: instalação atualizada, chave `HKLM\SYSTEM\Setup\Upgrade`), o resultado era rotulado
   `BloqueadoAppx` e o operador era apontado para o ciclo de remoção de Appx — que nunca chegava a

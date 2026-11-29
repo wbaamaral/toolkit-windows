@@ -1,0 +1,86 @@
+﻿2026-11-29 09:40:12, Info                  SYSPRP ========================================================
+2026-11-29 09:40:12, Info                  SYSPRP ===          Beginning of a new sysprep run          ===
+2026-11-29 09:40:12, Info                  SYSPRP ========================================================
+2026-11-29 09:40:12, Info       [0x0f004d] SYSPRP The time is now 2026-11-29 09:40:12
+2026-11-29 09:40:12, Info       [0x0f004e] SYSPRP Initialized SysPrep log at C:\WINDOWS\system32\Sysprep\Panther
+2026-11-29 09:40:12, Info       [0x0f0054] SYSPRP ValidatePrivileges:User has required privileges to sysprep machine
+2026-11-29 09:40:12, Info       [0x0f007e] SYSPRP FCreateTagFile:Tag file C:\WINDOWS\system32\Sysprep\Sysprep_succeeded.tag does not already exist, no need to delete anything
+2026-11-29 09:40:12, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'OOBE'
+2026-11-29 09:40:12, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'GENERALIZE'
+2026-11-29 09:40:12, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'SHUTDOWN'
+2026-11-29 09:40:12, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'QUIET'
+2026-11-29 09:40:12, Info       [0x0f00d7] SYSPRP WinMain:Pre-validing 'cleanup' internal providers.
+2026-11-29 09:40:12, Info                  SYSPRP RunDlls:Running platform actions specified in action file for phase 3
+2026-11-29 09:40:12, Info                  SYSPRP SysprepSession::CreateSession: Successfully created instance with action file C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml, and mode <null>
+2026-11-29 09:40:12, Info                  SYSPRP SysprepSession::Validate: Beginning action execution from C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml
+2026-11-29 09:40:12, Info                  SYSPRP SysprepSession::CreateXPathForSelection: Sysprep mode in registry is <null>
+2026-11-29 09:40:12, Info                  SYSPRP SysprepSession::CreateXPathForSelection: Processor architecture in registry is AMD64
+2026-11-29 09:40:12, Info                  SYSPRP ActionPlatform::LaunchModule: Executing method 'Sysprep_Clean_Validate_Opk' from C:\Windows\System32\spopk.dll
+2026-11-29 09:40:12, Info                  SYSPRP Sysprep_Clean_Validate_Opk:Sysprep will run on an upgraded OS.
+2026-11-29 09:40:12, Info                  CSI    00000001 Shim considered [l:126]'\??\C:\WINDOWS\Servicing\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.7838_none_7de1323c7caf4e5a\wcp.dll' : got STATUS_OBJECT_PATH_NOT_FOUND
+2026-11-29 09:40:12, Info                  CSI    00000002 Shim considered [l:123]'\??\C:\WINDOWS\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.7838_none_7de1323c7caf4e5a\wcp.dll' : got STATUS_SUCCESS
+2026-11-29 09:40:12, Error                 SYSPRP Sysprep_Clean_Validate_Opk: Audit mode cannot be turned on if reserved storage is in use. An update or servicing operation may be using reserved storage.; hr = 0x800F0975
+2026-11-29 09:40:12, Error                 SYSPRP ActionPlatform::LaunchModule: Failure occurred while executing 'Sysprep_Clean_Validate_Opk' from C:\Windows\System32\spopk.dll; dwRet = 0x975
+2026-11-29 09:40:12, Error                 SYSPRP SysprepSession::Validate: Error in validating actions from C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml; dwRet = 0x975
+2026-11-29 09:40:12, Error                 SYSPRP RunPlatformActions:Failed while validating Sysprep session actions; dwRet = 0x975
+2026-11-29 09:40:12, Error      [0x0f0070] SYSPRP RunDlls:An error occurred while running registry sysprep DLLs, halting sysprep execution. dwRet = 0x975
+2026-11-29 09:40:12, Error      [0x0f00d8] SYSPRP WinMain:Hit failure while pre-validate sysprep cleanup internal providers; hr = 0x80070975
+2026-11-29 09:40:12, Info       [0x0f0052] SYSPRP Shutting down SysPrep log
+2026-11-29 09:40:12, Info       [0x0f004d] SYSPRP The time is now 2026-11-29 09:40:12
+2026-11-29 09:45:52, Info                  SYSPRP ========================================================
+2026-11-29 09:45:52, Info                  SYSPRP ===          Beginning of a new sysprep run          ===
+2026-11-29 09:45:52, Info                  SYSPRP ========================================================
+2026-11-29 09:45:52, Info       [0x0f004d] SYSPRP The time is now 2026-11-29 09:45:52
+2026-11-29 09:45:52, Info       [0x0f004e] SYSPRP Initialized SysPrep log at C:\WINDOWS\system32\Sysprep\Panther
+2026-11-29 09:45:52, Info       [0x0f0054] SYSPRP ValidatePrivileges:User has required privileges to sysprep machine
+2026-11-29 09:45:52, Info       [0x0f007e] SYSPRP FCreateTagFile:Tag file C:\WINDOWS\system32\Sysprep\Sysprep_succeeded.tag does not already exist, no need to delete anything
+2026-11-29 09:45:52, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'OOBE'
+2026-11-29 09:45:52, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'GENERALIZE'
+2026-11-29 09:45:52, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'SHUTDOWN'
+2026-11-29 09:45:52, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'QUIET'
+2026-11-29 09:45:52, Info       [0x0f00d7] SYSPRP WinMain:Pre-validing 'cleanup' internal providers.
+2026-11-29 09:45:52, Info                  SYSPRP RunDlls:Running platform actions specified in action file for phase 3
+2026-11-29 09:45:52, Info                  SYSPRP SysprepSession::CreateSession: Successfully created instance with action file C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml, and mode <null>
+2026-11-29 09:45:52, Info                  SYSPRP SysprepSession::Validate: Beginning action execution from C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml
+2026-11-29 09:45:52, Info                  SYSPRP SysprepSession::CreateXPathForSelection: Sysprep mode in registry is <null>
+2026-11-29 09:45:52, Info                  SYSPRP SysprepSession::CreateXPathForSelection: Processor architecture in registry is AMD64
+2026-11-29 09:45:52, Info                  SYSPRP ActionPlatform::LaunchModule: Executing method 'Sysprep_Clean_Validate_Opk' from C:\Windows\System32\spopk.dll
+2026-11-29 09:45:52, Info                  SYSPRP Sysprep_Clean_Validate_Opk:Sysprep will run on an upgraded OS.
+2026-11-29 09:45:52, Info                  CSI    00000001 Shim considered [l:126]'\??\C:\WINDOWS\Servicing\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.7838_none_7de1323c7caf4e5a\wcp.dll' : got STATUS_OBJECT_PATH_NOT_FOUND
+2026-11-29 09:45:52, Info                  CSI    00000002 Shim considered [l:123]'\??\C:\WINDOWS\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.7838_none_7de1323c7caf4e5a\wcp.dll' : got STATUS_SUCCESS
+2026-11-29 09:45:52, Error                 SYSPRP Sysprep_Clean_Validate_Opk: Audit mode cannot be turned on if reserved storage is in use. An update or servicing operation may be using reserved storage.; hr = 0x800F0975
+2026-11-29 09:45:52, Error                 SYSPRP ActionPlatform::LaunchModule: Failure occurred while executing 'Sysprep_Clean_Validate_Opk' from C:\Windows\System32\spopk.dll; dwRet = 0x975
+2026-11-29 09:45:52, Error                 SYSPRP SysprepSession::Validate: Error in validating actions from C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml; dwRet = 0x975
+2026-11-29 09:45:52, Error                 SYSPRP RunPlatformActions:Failed while validating Sysprep session actions; dwRet = 0x975
+2026-11-29 09:45:52, Error      [0x0f0070] SYSPRP RunDlls:An error occurred while running registry sysprep DLLs, halting sysprep execution. dwRet = 0x975
+2026-11-29 09:45:52, Error      [0x0f00d8] SYSPRP WinMain:Hit failure while pre-validate sysprep cleanup internal providers; hr = 0x80070975
+2026-11-29 09:45:52, Info       [0x0f0052] SYSPRP Shutting down SysPrep log
+2026-11-29 09:45:52, Info       [0x0f004d] SYSPRP The time is now 2026-11-29 09:45:52
+2026-11-29 09:54:51, Info                  SYSPRP ========================================================
+2026-11-29 09:54:51, Info                  SYSPRP ===          Beginning of a new sysprep run          ===
+2026-11-29 09:54:51, Info                  SYSPRP ========================================================
+2026-11-29 09:54:51, Info       [0x0f004d] SYSPRP The time is now 2026-11-29 09:54:51
+2026-11-29 09:54:51, Info       [0x0f004e] SYSPRP Initialized SysPrep log at C:\Windows\System32\Sysprep\Panther
+2026-11-29 09:54:51, Info       [0x0f0054] SYSPRP ValidatePrivileges:User has required privileges to sysprep machine
+2026-11-29 09:54:51, Info       [0x0f007e] SYSPRP FCreateTagFile:Tag file C:\Windows\System32\Sysprep\Sysprep_succeeded.tag does not already exist, no need to delete anything
+2026-11-29 09:54:51, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'OOBE'
+2026-11-29 09:54:51, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'GENERALIZE'
+2026-11-29 09:54:51, Info       [0x0f005f] SYSPRP ParseCommands:Found supported command line option 'SHUTDOWN'
+2026-11-29 09:54:51, Info       [0x0f00d7] SYSPRP WinMain:Pre-validing 'cleanup' internal providers.
+2026-11-29 09:54:51, Info                  SYSPRP RunDlls:Running platform actions specified in action file for phase 3
+2026-11-29 09:54:51, Info                  SYSPRP SysprepSession::CreateSession: Successfully created instance with action file C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml, and mode <null>
+2026-11-29 09:54:51, Info                  SYSPRP SysprepSession::Validate: Beginning action execution from C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml
+2026-11-29 09:54:51, Info                  SYSPRP SysprepSession::CreateXPathForSelection: Sysprep mode in registry is <null>
+2026-11-29 09:54:51, Info                  SYSPRP SysprepSession::CreateXPathForSelection: Processor architecture in registry is AMD64
+2026-11-29 09:54:51, Info                  SYSPRP ActionPlatform::LaunchModule: Executing method 'Sysprep_Clean_Validate_Opk' from C:\Windows\System32\spopk.dll
+2026-11-29 09:54:51, Info                  SYSPRP Sysprep_Clean_Validate_Opk:Sysprep will run on an upgraded OS.
+2026-11-29 09:54:52, Info                  CSI    00000001 Shim considered [l:126]'\??\C:\WINDOWS\Servicing\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.7838_none_7de1323c7caf4e5a\wcp.dll' : got STATUS_OBJECT_PATH_NOT_FOUND
+2026-11-29 09:54:52, Info                  CSI    00000002 Shim considered [l:123]'\??\C:\WINDOWS\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.19041.7838_none_7de1323c7caf4e5a\wcp.dll' : got STATUS_SUCCESS
+2026-11-29 09:54:52, Error                 SYSPRP Sysprep_Clean_Validate_Opk: Audit mode cannot be turned on if reserved storage is in use. An update or servicing operation may be using reserved storage.; hr = 0x800F0975
+2026-11-29 09:54:52, Error                 SYSPRP ActionPlatform::LaunchModule: Failure occurred while executing 'Sysprep_Clean_Validate_Opk' from C:\Windows\System32\spopk.dll; dwRet = 0x975
+2026-11-29 09:54:52, Error                 SYSPRP SysprepSession::Validate: Error in validating actions from C:\Windows\System32\Sysprep\ActionFiles\Cleanup.xml; dwRet = 0x975
+2026-11-29 09:54:52, Error                 SYSPRP RunPlatformActions:Failed while validating Sysprep session actions; dwRet = 0x975
+2026-11-29 09:54:52, Error      [0x0f0070] SYSPRP RunDlls:An error occurred while running registry sysprep DLLs, halting sysprep execution. dwRet = 0x975
+2026-11-29 09:54:52, Error      [0x0f00d8] SYSPRP WinMain:Hit failure while pre-validate sysprep cleanup internal providers; hr = 0x80070975
+2026-11-29 09:54:57, Info       [0x0f0052] SYSPRP Shutting down SysPrep log
+2026-11-29 09:54:57, Info       [0x0f004d] SYSPRP The time is now 2026-11-29 09:54:57

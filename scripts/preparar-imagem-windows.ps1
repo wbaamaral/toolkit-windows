@@ -49,6 +49,14 @@
     apenas lista o que seria removido. Sem o switch, cada bloqueador e oferecido
     individualmente ao operador no ciclo do sysprep.
 
+.PARAMETER RemoverMarcadorUpgrade
+    Remove a chave de registro HKLM\SYSTEM\Setup\Upgrade (marcador de instalacao
+    atualizada) antes da pre-verificacao, como passo proprio. A chave e exportada
+    (reg export) para a pasta de backups da sessao antes de ser removida; se a
+    exportacao falhar, nada e removido. Nao toca na ativacao do Windows. A remocao
+    nao torna a generalizacao suportada pela Microsoft — para imagem corporativa,
+    instalacao limpa continua sendo o caminho recomendado.
+
 .PARAMETER Help
     Exibe a ajuda resumida do script e encerra.
 
@@ -80,6 +88,7 @@ param(
     [string]$Path,
     [string[]]$IgnorarBloqueadoresAppx = @(),
     [switch]$RemoverBloqueadoresAppx,
+    [switch]$RemoverMarcadorUpgrade,
     [string]$CopiarRelatorioPara,
     [switch]$ManterArtefatosNaImagem,
     [switch]$Help
@@ -211,6 +220,7 @@ function Show-Help {
     Write-Host "  -DiretorioSaida '<dir>' Raiz de relatorios. Padrao: ReportsRoot persistente ou C:\WBA\Relatorios"
     Write-Host "  -IgnorarBloqueadoresAppx <pkgs> Lista de pacotes Appx a ignorar na pre-verificacao."
     Write-Host "  -RemoverBloqueadoresAppx Remove os bloqueadores Appx detectados sem prompt por pacote."
+    Write-Host "  -RemoverMarcadorUpgrade Remove a chave HKLM\SYSTEM\Setup\Upgrade (com backup)."
     Write-Host "  -CopiarRelatorioPara '<dir>' Copia a sessao para fora da imagem antes do sysprep."
     Write-Host "  -ManterArtefatosNaImagem Nao remove backups e sessao local antes do sysprep."
     Write-Host "  -Help              Esta ajuda."
@@ -238,7 +248,7 @@ $script:Session = Initialize-ScriptSession `
     -BasePath $Path `
     -ExecutionMode 'Preparacao'
 
-Write-SysprepLog -Message "Sessao iniciada. ApenasDryRun: $ApenasDryRun. SemSysprep: $SemSysprep. IgnorarBloqueadoresAppx: $($IgnorarBloqueadoresAppx -join ', '). RemoverBloqueadoresAppx: $RemoverBloqueadoresAppx."
+Write-SysprepLog -Message "Sessao iniciada. ApenasDryRun: $ApenasDryRun. SemSysprep: $SemSysprep. IgnorarBloqueadoresAppx: $($IgnorarBloqueadoresAppx -join ', '). RemoverBloqueadoresAppx: $RemoverBloqueadoresAppx. RemoverMarcadorUpgrade: $RemoverMarcadorUpgrade."
 Write-Info "Relatorios em: $($script:Session.Path)"
 
 # ─── sid da maquina ───────────────────────────────────────────────────────────
@@ -261,6 +271,42 @@ catch {
 if ($machineSid) {
     Write-Info "SID da maquina (pre-Sysprep): $machineSid"
     Write-SysprepLog -Message "SID da maquina antes do Sysprep: $machineSid"
+}
+
+# ─── marcador de instalacao atualizada ─────────────────────────────────────────────
+
+# Remocao explicita do marcador de upgrade (BCK-075): a chave HKLM\SYSTEM\Setup\Upgrade
+# faz o sysprep recusar instalacoes atualizadas. O switch -RemoverMarcadorUpgrade e a
+# autorizacao; a chave e exportada antes de removida e a ativacao nao e tocada.
+if ($RemoverMarcadorUpgrade -and (Test-Path -LiteralPath 'HKLM:\SYSTEM\Setup\Upgrade')) {
+    Write-Section 'Removendo marcador de instalacao atualizada (-RemoverMarcadorUpgrade)'
+    Write-Warn 'A remocao nao torna a generalizacao suportada pela Microsoft; a imagem pode herdar residuos do upgrade.'
+    if ($ApenasDryRun) {
+        Write-Info '  [UPGRADE] seria removido: HKLM\SYSTEM\Setup\Upgrade (com backup na pasta de backups)'
+        Write-SysprepLog -Message '[UPGRADE] seria removido (ApenasDryRun): HKLM\SYSTEM\Setup\Upgrade'
+    }
+    else {
+        if (-not (Test-Path -LiteralPath $script:Session.BackupsPath -PathType Container)) {
+            New-Item -ItemType Directory -Path $script:Session.BackupsPath -Force | Out-Null
+        }
+        $upgradeBackup = Join-Path $script:Session.BackupsPath 'setup-upgrade.reg'
+        $prevEAP = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $null = & reg.exe export 'HKLM\SYSTEM\Setup\Upgrade' $upgradeBackup /y 2>&1
+        $exportExit = $LASTEXITCODE
+        $ErrorActionPreference = $prevEAP
+
+        if ($exportExit -eq 0 -and (Test-Path -LiteralPath $upgradeBackup -PathType Leaf)) {
+            Write-SysprepLog -Message "Chave de upgrade exportada: HKLM\SYSTEM\Setup\Upgrade -> $upgradeBackup"
+            Remove-Item -LiteralPath 'HKLM:\SYSTEM\Setup\Upgrade' -Recurse -Force -ErrorAction Stop
+            Write-Ok "Removido: HKLM\SYSTEM\Setup\Upgrade (backup: $upgradeBackup)"
+            Write-SysprepLog -Message 'Chave HKLM\SYSTEM\Setup\Upgrade removida.'
+        }
+        else {
+            Write-Warn "Falha ao exportar HKLM\SYSTEM\Setup\Upgrade (reg.exe codigo $exportExit); chave mantida para nao remover sem backup."
+            Write-SysprepLog -Level 'WARN' -Message "Exportacao da chave de upgrade falhou (codigo $exportExit); remocao ignorada."
+        }
+    }
 }
 
 # ─── pre-verificacao ──────────────────────────────────────────────────────────
@@ -596,8 +642,6 @@ $sysprepExecutado = $false
 $sysprepExitCode  = $null
 # So e preenchida quando o sysprep e tentado; o relatorio a consulta mesmo com -SemSysprep (StrictMode).
 $validacaoSysprep = $null
-# Pacotes Appx removidos no ciclo (-RemoverBloqueadoresAppx ou confirmacao por pacote).
-$appxRemovidos = @()
 
 if ($SemSysprep) {
     $sysprepEstado = 'IgnoradoPorParametro'
@@ -606,6 +650,10 @@ if ($SemSysprep) {
 }
 else {
     Write-Section 'Execucao do sysprep.exe'
+    if ($env:SESSIONNAME -like 'RDP-Tcp*') {
+        Write-Warn 'Sessao RDP detectada: o sysprep.exe nao suporta sessao remota. Execute pelo console da VM (Proxmox/Hyper-V).'
+        Write-SysprepLog -Level 'WARN' -Message "Sessao RDP detectada ($env:SESSIONNAME); o sysprep exige console."
+    }
     Write-Warn 'O sysprep.exe ira DESLIGAR o sistema apos a generalizacao.'
     Write-Warn 'Salve todos os arquivos abertos antes de confirmar.'
     Write-Host ''
@@ -827,6 +875,13 @@ else {
         }
         Write-Info "Outras pastas em $($script:Session.ReportsRoot) tambem vao para a imagem; limpe antes de capturar se necessario."
 
+        # Evidencia de execucao (BCK-076): o sysprep.exe pode retornar 0 mesmo tendo
+        # falhado (ex.: 0x800F0975, reserved storage em uso por atualizacao). O
+        # setuperr.log do Panther so cresce quando ha erro; ExitCode 0 com o
+        # setuperr.log intacto significa que nada foi generalizado.
+        $setuperrPath     = Join-Path $env:SystemRoot 'System32\Sysprep\Panther\setuperr.log'
+        $setuperrTamAntes = if (Test-Path -LiteralPath $setuperrPath) { (Get-Item -LiteralPath $setuperrPath).Length } else { 0 }
+
         Write-SysprepLog -Message 'Iniciando sysprep.exe /oobe /generalize /shutdown /quiet.'
         Write-Warn 'Executando sysprep.exe. O sistema sera desligado em instantes...'
 
@@ -839,14 +894,23 @@ else {
         }
         Write-SysprepLog -Message "sysprep.exe encerrado com ExitCode: $sysprepExitCode."
 
-        if ($sysprepExitCode -eq 0) {
+        $setuperrTamDepois = if (Test-Path -LiteralPath $setuperrPath) { (Get-Item -LiteralPath $setuperrPath).Length } else { 0 }
+        if ($sysprepExitCode -eq 0 -and $setuperrTamDepois -eq $setuperrTamAntes) {
             $sysprepEstado = 'Concluido'
         }
         else {
             $sysprepEstado = 'Falhou'
-            Write-Fail "sysprep.exe falhou com ExitCode $sysprepExitCode."
-            Write-Fail 'Verifique C:\Windows\System32\Sysprep\Panther\setuperr.log'
-            Write-SysprepLog -Level 'ERROR' -Message "Sysprep falhou. Verifique C:\Windows\System32\Sysprep\Panther\setuperr.log"
+            if ($sysprepExitCode -ne 0) {
+                Write-Fail "sysprep.exe falhou com ExitCode $sysprepExitCode."
+            }
+            else {
+                Write-Fail 'sysprep.exe retornou 0 mas registrou erro no Panther: o generalizar nao foi concluido.'
+            }
+            Write-Fail "Detalhes em $setuperrPath :"
+            foreach ($linhaErro in @(Get-Content -LiteralPath $setuperrPath -Tail 12 -ErrorAction SilentlyContinue)) {
+                Write-Fail "  $linhaErro"
+            }
+            Write-SysprepLog -Level 'ERROR' -Message "Sysprep falhou (ExitCode $sysprepExitCode). Verifique $setuperrPath."
         }
     }
     else {
@@ -880,5 +944,7 @@ Write-Ok "Relatorio JSON: $jsonPath"
 Write-Title "Sessao concluida: $($script:Session.Path)"
 
 if ($sysprepEstado -eq 'Falhou') {
-    exit $sysprepExitCode
+    # ExitCode 0 com falha registrada (BCK-076) nao pode sair como sucesso.
+    if ($sysprepExitCode -ne 0) { exit $sysprepExitCode }
+    exit 1
 }

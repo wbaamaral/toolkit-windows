@@ -522,4 +522,62 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $script:conteudo | Should -Match 'Read-YesNo'
         }
     }
+
+    Context 'preparar-imagem-windows.ps1 - remocao do marcador de upgrade (BCK-075)' {
+        BeforeAll {
+            $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
+            $tokens = $null; $erros = $null
+            $script:ast = [System.Management.Automation.Language.Parser]::ParseFile($script:scriptPath, [ref]$tokens, [ref]$erros)
+        }
+
+        It 'Expoe -RemoverMarcadorUpgrade no bloco param e na ajuda' {
+            $nomes = @($script:ast.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
+            $nomes | Should -Contain 'RemoverMarcadorUpgrade'
+            $script:conteudo | Should -Match 'RemoverMarcadorUpgrade Remove a chave HKLM\\SYSTEM\\Setup\\Upgrade'
+        }
+
+        It 'Remove o marcador antes da pre-verificacao, com backup antes de apagar' {
+            $iPasso   = $script:conteudo.IndexOf('Removendo marcador de instalacao atualizada')
+            $iExporta = $script:conteudo.IndexOf("reg.exe export 'HKLM\SYSTEM\Setup\Upgrade'")
+            $iRemove  = $script:conteudo.IndexOf('Chave HKLM\SYSTEM\Setup\Upgrade removida.')
+            $iPrev    = $script:conteudo.IndexOf('Verificacao de pre-requisitos')
+            $iPasso   | Should -BeGreaterThan 0
+            $iPrev    | Should -BeGreaterThan $iPasso
+            $iExporta | Should -BeGreaterThan $iPasso
+            $iRemove  | Should -BeGreaterThan $iExporta
+        }
+
+        It 'Sem backup nao remove e -ApenasDryRun apenas lista' {
+            $script:conteudo | Should -Match 'chave mantida para nao remover sem backup'
+            $script:conteudo | Should -Match 'seria removido \(ApenasDryRun\): HKLM\\SYSTEM\\Setup\\Upgrade'
+        }
+    }
+
+    Context 'preparar-imagem-windows.ps1 - verificacao pos-sysprep (BCK-076)' {
+        BeforeAll {
+            $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
+        }
+
+        It 'Concluido exige evidencia: ExitCode 0 e setuperr.log inalterado' {
+            $script:conteudo | Should -Match '\$sysprepExitCode -eq 0 -and \$setuperrTamDepois -eq \$setuperrTamAntes'
+        }
+
+        It 'Na falha mostra as linhas reais do setuperr.log' {
+            $script:conteudo | Should -Match 'Detalhes em \$setuperrPath'
+            $script:conteudo | Should -Match 'Get-Content -LiteralPath \$setuperrPath -Tail 12'
+        }
+
+        It 'Falso sucesso sai com codigo diferente de zero' {
+            $script:conteudo | Should -Match 'if \(\$sysprepExitCode -ne 0\) \{ exit \$sysprepExitCode \}'
+            $script:conteudo | Should -Match 'registrou erro no Panther'
+        }
+
+        It 'appxRemovidos e inicializado uma unica vez (sem reset pos-remocao)' {
+            @([regex]::Matches($script:conteudo, [regex]::Escape('$appxRemovidos = @()'))).Count | Should -Be 1
+        }
+
+        It 'Avisa quando a sessao e RDP' {
+            $script:conteudo | Should -Match 'Sessao RDP detectada'
+        }
+    }
 }
