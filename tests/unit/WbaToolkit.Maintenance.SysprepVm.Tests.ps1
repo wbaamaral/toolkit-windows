@@ -409,6 +409,220 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
         }
     }
 
+    Context 'Remove-SysprepUpgradeMarker (BCK-075, BCK-078)' {
+        BeforeEach {
+            $script:backupDir = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            Mock -CommandName 'Test-Path' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $true } `
+                -ParameterFilter { $LiteralPath -eq 'HKLM:\SYSTEM\Setup\Upgrade' }
+            Mock -CommandName 'Remove-Item' -ModuleName 'WbaToolkit.Maintenance' -MockWith { } `
+                -ParameterFilter { $LiteralPath -eq 'HKLM:\SYSTEM\Setup\Upgrade' }
+            # reg export grava o arquivo de verdade no TestDrive (o teste confere o backup).
+            Mock -CommandName 'Invoke-ExternalCommand' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                Set-Content -LiteralPath $ArgumentList[2] -Value 'Windows Registry Editor Version 5.00'
+                [pscustomobject]@{ ExitCode = 0; Output = 'A operacao foi concluida com exito.' }
+            }
+        }
+
+        It 'Chave ausente: nada a fazer, sem backup' {
+            Mock -CommandName 'Test-Path' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $false } `
+                -ParameterFilter { $LiteralPath -eq 'HKLM:\SYSTEM\Setup\Upgrade' }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Remove-SysprepUpgradeMarker -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Status | Should -Be 'Ausente'
+            Should -Invoke -CommandName 'Invoke-ExternalCommand' -ModuleName 'WbaToolkit.Maintenance' -Times 0 -Exactly
+        }
+
+        It 'Exporta antes e remove a chave' {
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Remove-SysprepUpgradeMarker -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Status | Should -Be 'Removido'
+            $r.BackupPath | Should -Be (Join-Path $dir 'setup-upgrade.reg')
+            Test-Path -LiteralPath $r.BackupPath -PathType Leaf | Should -BeTrue
+            Should -Invoke -CommandName 'Remove-Item' -ModuleName 'WbaToolkit.Maintenance' -Times 1 -Exactly `
+                -ParameterFilter { $LiteralPath -eq 'HKLM:\SYSTEM\Setup\Upgrade' }
+        }
+
+        It 'Sem backup nao remove' {
+            Mock -CommandName 'Invoke-ExternalCommand' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ ExitCode = 1; Output = 'Acesso negado.' }
+            }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Remove-SysprepUpgradeMarker -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Status | Should -Be 'FalhaBackup'
+            $r.Error | Should -Match 'codigo 1'
+            Should -Invoke -CommandName 'Remove-Item' -ModuleName 'WbaToolkit.Maintenance' -Times 0 -Exactly
+        }
+
+        It 'Falha na remocao vira resultado, nao excecao' {
+            Mock -CommandName 'Remove-Item' -ModuleName 'WbaToolkit.Maintenance' -MockWith { throw 'Acesso ao registro negado' } `
+                -ParameterFilter { $LiteralPath -eq 'HKLM:\SYSTEM\Setup\Upgrade' }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Remove-SysprepUpgradeMarker -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Status | Should -Be 'FalhaRemocao'
+            $r.Error | Should -Match 'Acesso ao registro negado'
+        }
+
+        It 'Com -WhatIf nao exporta nem remove' {
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Remove-SysprepUpgradeMarker -BackupDirectory $Dir -WhatIf
+            }
+            $r.Status | Should -Be 'Simulado'
+            Should -Invoke -CommandName 'Invoke-ExternalCommand' -ModuleName 'WbaToolkit.Maintenance' -Times 0 -Exactly
+            Should -Invoke -CommandName 'Remove-Item' -ModuleName 'WbaToolkit.Maintenance' -Times 0 -Exactly
+        }
+    }
+
+    Context 'Invoke-SysprepReservedStorageRelease (BCK-077, BCK-078)' {
+        BeforeEach {
+            $script:systemRootAnterior = $env:SystemRoot
+            $env:SystemRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            $script:cache = Join-Path $env:SystemRoot 'SoftwareDistribution\Download'
+            New-Item -ItemType Directory -Path (Join-Path $script:cache 'pasta') -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $script:cache 'a.cab') -Value 'x'
+            Set-Content -LiteralPath (Join-Path $script:cache 'pasta\b.esd') -Value 'y'
+            $script:backupDir = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+
+            $chave = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager'
+            Mock -CommandName 'Test-Path' -ModuleName 'WbaToolkit.Maintenance' -MockWith { $false } `
+                -ParameterFilter { $LiteralPath -eq 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager' }
+            Mock -CommandName 'New-Item' -ModuleName 'WbaToolkit.Maintenance' -MockWith { } `
+                -ParameterFilter { $Path -eq 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager' }
+            Mock -CommandName 'Set-ItemProperty' -ModuleName 'WbaToolkit.Maintenance' -MockWith { }
+            Mock -CommandName 'Invoke-ComponentStoreCleanup' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ Level = 'Standard'; ExitCode = 0; Success = $true }
+            }
+            Mock -CommandName 'Stop-Service' -ModuleName 'WbaToolkit.Maintenance' -MockWith { }
+            Mock -CommandName 'Start-Service' -ModuleName 'WbaToolkit.Maintenance' -MockWith { }
+        }
+
+        AfterEach {
+            $env:SystemRoot = $script:systemRootAnterior
+        }
+
+        It 'Todos os passos certos: sucesso, chave gravada e cache vazio' {
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Invoke-SysprepReservedStorageRelease -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Success | Should -BeTrue
+            @(Get-ChildItem -LiteralPath $script:cache -Force).Count | Should -Be 0
+            Should -Invoke -CommandName 'Set-ItemProperty' -ModuleName 'WbaToolkit.Maintenance' -Times 1 -Exactly -ParameterFilter {
+                $Name -eq 'ShippedWithReserves' -and $Value -eq 0
+            }
+            Should -Invoke -CommandName 'Start-Service' -ModuleName 'WbaToolkit.Maintenance' -Times 2 -Exactly
+        }
+
+        It 'Falha ao gravar a chave nao e informada como sucesso' {
+            Mock -CommandName 'Set-ItemProperty' -ModuleName 'WbaToolkit.Maintenance' -MockWith { throw 'Acesso negado' }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Invoke-SysprepReservedStorageRelease -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Success | Should -BeFalse
+            ($r.Steps | Where-Object Passo -eq 'Chave').Sucesso | Should -BeFalse
+            ($r.Steps | Where-Object Passo -eq 'Chave').Detalhe | Should -Match 'Acesso negado'
+            Should -Invoke -CommandName 'Invoke-ComponentStoreCleanup' -ModuleName 'WbaToolkit.Maintenance' -Times 1 -Exactly
+        }
+
+        It 'Falha do DISM torna o resultado falho' {
+            Mock -CommandName 'Invoke-ComponentStoreCleanup' -ModuleName 'WbaToolkit.Maintenance' -MockWith {
+                [pscustomobject]@{ Level = 'Standard'; ExitCode = 1726; Success = $false }
+            }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Invoke-SysprepReservedStorageRelease -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Success | Should -BeFalse
+            ($r.Steps | Where-Object Passo -eq 'Dism').Detalhe | Should -Match '1726'
+        }
+
+        It 'Servico que nao para: cache nao e mexido e o passo falha' {
+            Mock -CommandName 'Stop-Service' -ModuleName 'WbaToolkit.Maintenance' -MockWith { throw 'servico ocupado' } `
+                -ParameterFilter { $Name -eq 'wuauserv' }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Invoke-SysprepReservedStorageRelease -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Success | Should -BeFalse
+            ($r.Steps | Where-Object Passo -eq 'Cache').Sucesso | Should -BeFalse
+            Test-Path -LiteralPath (Join-Path $script:cache 'a.cab') | Should -BeTrue
+        }
+
+        It 'Item preso no cache aparece como falha, os demais sao removidos' {
+            Mock -CommandName 'Remove-Item' -ModuleName 'WbaToolkit.Maintenance' -MockWith { throw 'arquivo em uso' } `
+                -ParameterFilter { $LiteralPath -like '*a.cab' }
+            $dir = $script:backupDir
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Dir = $dir } {
+                param($Dir) Invoke-SysprepReservedStorageRelease -BackupDirectory $Dir -Confirm:$false
+            }
+            $r.Success | Should -BeFalse
+            ($r.Steps | Where-Object Passo -eq 'Cache').Detalhe | Should -Match 'a\.cab: arquivo em uso'
+            Test-Path -LiteralPath (Join-Path $script:cache 'pasta') | Should -BeFalse
+        }
+    }
+
+    Context 'Get-SysprepPantherErrorTail (BCK-078)' {
+        BeforeEach {
+            $script:log = Join-Path $TestDrive ("setuperr-{0}.log" -f [guid]::NewGuid().ToString('N'))
+            $utf8Bom = New-Object System.Text.UTF8Encoding($true)
+            $script:escrever = {
+                param([string]$Caminho, [string[]]$Linhas, [switch]$Anexar)
+                $texto = ($Linhas -join "`r`n") + "`r`n"
+                if ($Anexar) { [System.IO.File]::AppendAllText($Caminho, $texto, (New-Object System.Text.UTF8Encoding($false))) }
+                else { [System.IO.File]::WriteAllText($Caminho, $texto, $utf8Bom) }
+            }
+        }
+
+        It 'Arquivo ausente: nenhuma linha' {
+            InModuleScope WbaToolkit.Maintenance -Parameters @{ Log = $script:log } {
+                param($Log) @(Get-SysprepPantherErrorTail -Path $Log -Offset 0).Count | Should -Be 0
+            }
+        }
+
+        It 'Arquivo sem mudanca: nao repete erro de execucao anterior' {
+            & $script:escrever $script:log @('2026-11-29 Error [0x0f0082] erro antigo')
+            $tamanho = (Get-Item -LiteralPath $script:log).Length
+            InModuleScope WbaToolkit.Maintenance -Parameters @{ Log = $script:log; Tam = $tamanho } {
+                param($Log, $Tam) @(Get-SysprepPantherErrorTail -Path $Log -Offset $Tam).Count | Should -Be 0
+            }
+        }
+
+        It 'Arquivo que cresceu: so as linhas novas' {
+            & $script:escrever $script:log @('erro antigo')
+            $tamanho = (Get-Item -LiteralPath $script:log).Length
+            & $script:escrever $script:log @('Error SYSPRP 0x800F0975 novo', 'linha 2 nova') -Anexar
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Log = $script:log; Tam = $tamanho } {
+                param($Log, $Tam) Get-SysprepPantherErrorTail -Path $Log -Offset $Tam
+            }
+            @($r) | Should -Be @('Error SYSPRP 0x800F0975 novo', 'linha 2 nova')
+        }
+
+        It 'Arquivo recriado (menor que antes): considera o arquivo inteiro' {
+            & $script:escrever $script:log @('erro recriado')
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Log = $script:log } {
+                param($Log) Get-SysprepPantherErrorTail -Path $Log -Offset 100000
+            }
+            @($r) | Should -Be @('erro recriado')
+        }
+
+        It 'Limita as linhas devolvidas as ultimas -Tail' {
+            & $script:escrever $script:log @(1..20 | ForEach-Object { "linha $_" })
+            $r = InModuleScope WbaToolkit.Maintenance -Parameters @{ Log = $script:log } {
+                param($Log) Get-SysprepPantherErrorTail -Path $Log -Offset 0 -Tail 3
+            }
+            @($r) | Should -Be @('linha 18', 'linha 19', 'linha 20')
+        }
+    }
+
     Context 'preparar-imagem-windows.ps1 - ordem antes do sysprep' {
         BeforeAll {
             $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
@@ -470,7 +684,7 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
         }
 
         It 'Relatorio JSON grava Erros e Avisos da validacao' {
-            $script:conteudo | Should -Match 'Erros\s+= @\(\$Ambiente\.Errors\)'
+            $script:conteudo | Should -Match 'Erros\s+= @\(@\(\$Ambiente\.Errors\) \+ @\(\$ErrosAdicionais\)'
             $script:conteudo | Should -Match 'Avisos\s+= @\(\$Ambiente\.Warnings\)'
         }
     }
@@ -536,40 +750,51 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $script:conteudo | Should -Match 'RemoverMarcadorUpgrade Remove a chave HKLM\\SYSTEM\\Setup\\Upgrade'
         }
 
-        It 'Remove o marcador antes da pre-verificacao, com backup antes de apagar' {
-            $iPasso   = $script:conteudo.IndexOf('Removendo marcador de instalacao atualizada')
-            $iExporta = $script:conteudo.IndexOf("reg.exe export 'HKLM\SYSTEM\Setup\Upgrade'")
-            $iRemove  = $script:conteudo.IndexOf('Chave HKLM\SYSTEM\Setup\Upgrade removida.')
-            $iPrev    = $script:conteudo.IndexOf('Verificacao de pre-requisitos')
-            $iPasso   | Should -BeGreaterThan 0
-            $iPrev    | Should -BeGreaterThan $iPasso
-            $iExporta | Should -BeGreaterThan $iPasso
-            $iRemove  | Should -BeGreaterThan $iExporta
+        It 'Exige Administrador e remove o marcador antes da pre-verificacao (BCK-078)' {
+            $iAdmin = $script:conteudo.IndexOf('exigem execucao como Administrador')
+            $iPasso = $script:conteudo.IndexOf('Removendo marcador de instalacao atualizada')
+            $iFunc  = $script:conteudo.IndexOf('Remove-SysprepUpgradeMarker -BackupDirectory')
+            $iPrev  = $script:conteudo.IndexOf('Verificacao de pre-requisitos')
+            $iAdmin | Should -BeGreaterThan 0
+            $iPasso | Should -BeGreaterThan $iAdmin
+            $iFunc  | Should -BeGreaterThan $iPasso
+            $iPrev  | Should -BeGreaterThan $iFunc
         }
 
         It 'Sem backup nao remove e -ApenasDryRun apenas lista' {
             $script:conteudo | Should -Match 'chave mantida para nao remover sem backup'
             $script:conteudo | Should -Match 'seria removido \(ApenasDryRun\): HKLM\\SYSTEM\\Setup\\Upgrade'
         }
+
+        It 'Falha na remocao grava relatorio e encerra com 1 (BCK-078)' {
+            $script:conteudo | Should -Match 'Exit-SysprepPreStep "Falha ao remover HKLM\\SYSTEM\\Setup\\Upgrade'
+            $script:conteudo | Should -Match "-SysprepEstado\s+'BloqueadoFalhaPreVerificacao'"
+        }
+
+        It 'Avisa que o backup sai da imagem sem -CopiarRelatorioPara (BCK-078)' {
+            $script:conteudo | Should -Match 'sera apagado com os demais backups da sessao antes do sysprep'
+        }
     }
 
-    Context 'preparar-imagem-windows.ps1 - verificacao pos-sysprep (BCK-076)' {
+    Context 'preparar-imagem-windows.ps1 - verificacao pos-sysprep (BCK-076, BCK-078)' {
         BeforeAll {
             $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
         }
 
         It 'Concluido exige evidencia: ExitCode 0 e setuperr.log inalterado' {
-            $script:conteudo | Should -Match '\$sysprepExitCode -eq 0 -and \$setuperrTamDepois -eq \$setuperrTamAntes'
+            $script:conteudo | Should -Match '\$null -ne \$sysprepExitCode -and \$sysprepExitCode -eq 0 -and \$setuperrTamDepois -eq \$setuperrTamAntes'
         }
 
-        It 'Na falha mostra as linhas reais do setuperr.log' {
+        It 'Na falha mostra so as linhas novas do setuperr.log' {
             $script:conteudo | Should -Match 'Detalhes em \$setuperrPath'
-            $script:conteudo | Should -Match 'Get-Content -LiteralPath \$setuperrPath -Tail 12'
+            $script:conteudo | Should -Match 'Get-SysprepPantherErrorTail -Path \$setuperrPath -Offset \$setuperrTamAntes'
+            $script:conteudo | Should -Not -Match 'Get-Content -LiteralPath \$setuperrPath -Tail'
         }
 
-        It 'Falso sucesso sai com codigo diferente de zero' {
-            $script:conteudo | Should -Match 'if \(\$sysprepExitCode -ne 0\) \{ exit \$sysprepExitCode \}'
+        It 'Falso sucesso e sysprep que nao iniciou saem com codigo diferente de zero' {
+            $script:conteudo | Should -Match 'if \(\$null -ne \$sysprepExitCode -and \$sysprepExitCode -ne 0\) \{ exit \$sysprepExitCode \}'
             $script:conteudo | Should -Match 'registrou erro no Panther'
+            $script:conteudo | Should -Not -Match '\$sysprepExitCode = -1'
         }
 
         It 'appxRemovidos e inicializado uma unica vez (sem reset pos-remocao)' {
@@ -581,7 +806,7 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
         }
     }
 
-    Context 'preparar-imagem-windows.ps1 - liberacao do armazenamento reservado (BCK-077)' {
+    Context 'preparar-imagem-windows.ps1 - liberacao do armazenamento reservado (BCK-077, BCK-078)' {
         BeforeAll {
             $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
             $tokens = $null; $erros = $null
@@ -594,31 +819,49 @@ Describe 'WbaToolkit.Maintenance - sysprep para generalizar VM (BCK-072)' {
             $script:conteudo | Should -Match 'LiberarArmazenamentoReservado Ajusta o armazenamento reservado'
         }
 
-        It 'Roda antes da pre-verificacao e encerra pedindo reinicio' {
+        It 'Roda depois da checagem de Administrador, antes da pre-verificacao, e encerra pedindo reinicio' {
+            $iAdmin = $script:conteudo.IndexOf('exigem execucao como Administrador')
             $iPasso = $script:conteudo.IndexOf('Liberando armazenamento reservado')
             $iPrev  = $script:conteudo.IndexOf('Verificacao de pre-requisitos')
             $iFim   = $script:conteudo.IndexOf('REINICIE a VM e execute o script novamente')
-            $iPasso | Should -BeGreaterThan 0
+            $iPasso | Should -BeGreaterThan $iAdmin
             $iPrev  | Should -BeGreaterThan $iPasso
             $iFim   | Should -BeGreaterThan $iPasso
         }
 
-        It 'Aplica a chave com backup e usa o modulo para o StartComponentCleanup' {
-            $script:conteudo | Should -Match 'reserve-manager\.reg'
-            $script:conteudo | Should -Match 'ShippedWithReserves'
-            $script:conteudo | Should -Match 'Invoke-ComponentStoreCleanup -Level Standard'
+        It 'Usa a funcao do modulo e sai com 1 quando algum passo falha' {
+            $script:conteudo | Should -Match 'Invoke-SysprepReservedStorageRelease -BackupDirectory'
+            $script:conteudo | Should -Match 'Liberacao do armazenamento reservado incompleta[\s\S]{0,400}exit 1'
         }
 
-        It 'Limpa o cache de update e devolve os servicos ao final' {
-            $script:conteudo | Should -Match 'SoftwareDistribution\\Download'
-            $script:conteudo | Should -Match 'Stop-Service -Name \$nomeServico -Force'
-            $script:conteudo | Should -Match 'Start-Service -Name \$nomeServico'
+        It 'Avisa os parametros ignorados quando nao e usado sozinho' {
+            $script:conteudo | Should -Match 'use -LiberarArmazenamentoReservado sozinho'
         }
 
         It 'Com -ApenasDryRun apenas lista os passos' {
             $script:conteudo | Should -Match '\[RESERVADO\] seria definido'
             $script:conteudo | Should -Match '\[RESERVADO\] seria executado'
             $script:conteudo | Should -Match '\[RESERVADO\] seria limpo'
+        }
+    }
+
+    Context 'preparar-imagem-windows.ps1 - correcoes do code review de 2026-12-17 (BCK-078)' {
+        BeforeAll {
+            $script:conteudo = [System.IO.File]::ReadAllText($script:scriptPath)
+        }
+
+        It 'Sem supressao de erro no script' {
+            @([regex]::Matches($script:conteudo, '-ErrorAction\s+SilentlyContinue')).Count | Should -Be 0
+        }
+
+        It 'O ciclo de remocao consulta os bloqueadores direto e bloqueia se a consulta falhar' {
+            $script:conteudo | Should -Match '\$appxUltimoScan = @\(Get-SysprepAppxProvisioningIssue\)'
+            $script:conteudo | Should -Match 'Nao foi possivel validar os pacotes Appx'
+            @([regex]::Matches($script:conteudo, [regex]::Escape("Test-SysprepEnvironment -AppxPolicy 'Warn'"))).Count | Should -Be 1
+        }
+
+        It 'Relatorio aceita erros que nao vem da pre-verificacao' {
+            $script:conteudo | Should -Match '\[string\[\]\]\$ErrosAdicionais'
         }
     }
 }

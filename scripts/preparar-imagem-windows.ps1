@@ -181,7 +181,8 @@ function Save-SysprepPreparationReport {
         $SysprepExitCode           = $null,
         [object[]]$SysprepBloqueadores = @(),
         [object[]]$AppxRemovidos = @(),
-        [string]$MachineSid        = ''
+        [string]$MachineSid        = '',
+        [string[]]$ErrosAdicionais = @()
     )
     $aplicados = @($Resultados | Where-Object { $_.Success })
     $falhos    = @($Resultados | Where-Object { -not $_.Success })
@@ -206,7 +207,7 @@ function Save-SysprepPreparationReport {
         SysprepBloqueadores       = @($SysprepBloqueadores)
         AppxRemovidos             = @($AppxRemovidos)
         IgnorarBloqueadoresAppx   = @($IgnorarBloqueadoresAppx)
-        Erros                     = @($Ambiente.Errors)
+        Erros                     = @(@($Ambiente.Errors) + @($ErrosAdicionais) | Where-Object { $_ })
         Avisos                    = @($Ambiente.Warnings)
     }
 
@@ -284,38 +285,76 @@ if ($machineSid) {
     Write-SysprepLog -Message "SID da maquina antes do Sysprep: $machineSid"
 }
 
+# ─── passos explicitos antes da pre-verificacao (BCK-075, BCK-077) ────────────────
+
+# Antes da pre-verificacao ainda nao existe $ambiente: o relatorio desses passos usa
+# um ambiente vazio e leva o motivo em ErrosAdicionais (BCK-078).
+function Exit-SysprepPreStep {
+    param([Parameter(Mandatory = $true)][string]$Motivo)
+    Write-Fail $Motivo
+    Write-SysprepLog -Level 'ERROR' -Message $Motivo
+    $ambienteVazio = [pscustomobject]@{ OsVersion = ''; BuildNumber = 0; Errors = @(); Warnings = @() }
+    $jsonSaida = Save-SysprepPreparationReport `
+        -Session          $script:Session `
+        -Ambiente         $ambienteVazio `
+        -Resultados       @() `
+        -SysprepEstado    'BloqueadoFalhaPreVerificacao' `
+        -SysprepBloqueado $true `
+        -ErrosAdicionais  @($Motivo) `
+        -MachineSid       $machineSid
+    Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
+    Write-Title "Sessao encerrada com falha: $($script:Session.Path)"
+    exit 1
+}
+
+# Os dois passos alteram HKLM: sem elevacao, falhariam um a um (BCK-078). A checagem de
+# privilegio da pre-verificacao vem depois deles, entao e repetida aqui.
+if (($RemoverMarcadorUpgrade -or $LiberarArmazenamentoReservado) -and -not $ApenasDryRun -and -not (Test-IsAdministrator)) {
+    Exit-SysprepPreStep 'Os passos -RemoverMarcadorUpgrade e -LiberarArmazenamentoReservado exigem execucao como Administrador.'
+}
+
 # ─── marcador de instalacao atualizada ─────────────────────────────────────────────
 
 # Remocao explicita do marcador de upgrade (BCK-075): a chave HKLM\SYSTEM\Setup\Upgrade
 # faz o sysprep recusar instalacoes atualizadas. O switch -RemoverMarcadorUpgrade e a
 # autorizacao; a chave e exportada antes de removida e a ativacao nao e tocada.
-if ($RemoverMarcadorUpgrade -and (Test-Path -LiteralPath 'HKLM:\SYSTEM\Setup\Upgrade')) {
+if ($RemoverMarcadorUpgrade) {
     Write-Section 'Removendo marcador de instalacao atualizada (-RemoverMarcadorUpgrade)'
-    Write-Warn 'A remocao nao torna a generalizacao suportada pela Microsoft; a imagem pode herdar residuos do upgrade.'
-    if ($ApenasDryRun) {
+    if (-not (Test-Path -LiteralPath 'HKLM:\SYSTEM\Setup\Upgrade')) {
+        Write-Info 'Marcador ausente: HKLM\SYSTEM\Setup\Upgrade nao existe, nada a remover.'
+        Write-SysprepLog -Message '[UPGRADE] HKLM\SYSTEM\Setup\Upgrade ausente; nada a remover.'
+    }
+    elseif ($ApenasDryRun) {
+        Write-Warn 'A remocao nao torna a generalizacao suportada pela Microsoft; a imagem pode herdar residuos do upgrade.'
         Write-Info '  [UPGRADE] seria removido: HKLM\SYSTEM\Setup\Upgrade (com backup na pasta de backups)'
         Write-SysprepLog -Message '[UPGRADE] seria removido (ApenasDryRun): HKLM\SYSTEM\Setup\Upgrade'
     }
     else {
-        if (-not (Test-Path -LiteralPath $script:Session.BackupsPath -PathType Container)) {
-            New-Item -ItemType Directory -Path $script:Session.BackupsPath -Force | Out-Null
-        }
-        $upgradeBackup = Join-Path $script:Session.BackupsPath 'setup-upgrade.reg'
-        $prevEAP = $ErrorActionPreference
-        $ErrorActionPreference = 'Continue'
-        $null = & reg.exe export 'HKLM\SYSTEM\Setup\Upgrade' $upgradeBackup /y 2>&1
-        $exportExit = $LASTEXITCODE
-        $ErrorActionPreference = $prevEAP
-
-        if ($exportExit -eq 0 -and (Test-Path -LiteralPath $upgradeBackup -PathType Leaf)) {
-            Write-SysprepLog -Message "Chave de upgrade exportada: HKLM\SYSTEM\Setup\Upgrade -> $upgradeBackup"
-            Remove-Item -LiteralPath 'HKLM:\SYSTEM\Setup\Upgrade' -Recurse -Force -ErrorAction Stop
-            Write-Ok "Removido: HKLM\SYSTEM\Setup\Upgrade (backup: $upgradeBackup)"
-            Write-SysprepLog -Message 'Chave HKLM\SYSTEM\Setup\Upgrade removida.'
-        }
-        else {
-            Write-Warn "Falha ao exportar HKLM\SYSTEM\Setup\Upgrade (reg.exe codigo $exportExit); chave mantida para nao remover sem backup."
-            Write-SysprepLog -Level 'WARN' -Message "Exportacao da chave de upgrade falhou (codigo $exportExit); remocao ignorada."
+        Write-Warn 'A remocao nao torna a generalizacao suportada pela Microsoft; a imagem pode herdar residuos do upgrade.'
+        $marcador = Remove-SysprepUpgradeMarker -BackupDirectory $script:Session.BackupsPath -Confirm:$false
+        switch ($marcador.Status) {
+            'Removido' {
+                Write-SysprepLog -Message "Chave de upgrade exportada: HKLM\SYSTEM\Setup\Upgrade -> $($marcador.BackupPath)"
+                Write-Ok "Removido: HKLM\SYSTEM\Setup\Upgrade (backup: $($marcador.BackupPath))"
+                Write-SysprepLog -Message 'Chave HKLM\SYSTEM\Setup\Upgrade removida.'
+                # Sem -CopiarRelatorioPara, os backups da sessao saem da imagem antes do
+                # sysprep (spec 04 §12.4): o operador precisa saber disso agora (BCK-078).
+                if (-not $SemSysprep -and -not $CopiarRelatorioPara -and -not $ManterArtefatosNaImagem) {
+                    Write-Warn "O backup $($marcador.BackupPath) sera apagado com os demais backups da sessao antes do sysprep. Use -CopiarRelatorioPara para guarda-lo fora da imagem."
+                    Write-SysprepLog -Level 'WARN' -Message 'Backup do marcador de upgrade sera removido antes do sysprep (sem -CopiarRelatorioPara).'
+                }
+            }
+            'FalhaBackup' {
+                Write-Warn "Falha ao exportar HKLM\SYSTEM\Setup\Upgrade ($($marcador.Error)); chave mantida para nao remover sem backup."
+                Write-SysprepLog -Level 'WARN' -Message "Exportacao da chave de upgrade falhou ($($marcador.Error)); remocao ignorada."
+            }
+            'Ausente' {
+                Write-Info 'Marcador ausente: HKLM\SYSTEM\Setup\Upgrade nao existe, nada a remover.'
+                Write-SysprepLog -Message '[UPGRADE] HKLM\SYSTEM\Setup\Upgrade ausente; nada a remover.'
+            }
+            default {
+                Exit-SysprepPreStep "Falha ao remover HKLM\SYSTEM\Setup\Upgrade (backup em $($marcador.BackupPath)): $($marcador.Error)"
+            }
         }
     }
 }
@@ -327,6 +366,19 @@ if ($RemoverMarcadorUpgrade -and (Test-Path -LiteralPath 'HKLM:\SYSTEM\Setup\Upg
 # use"). O parametro aplica o ajuste e ENCERRA: o efeito so vale apos reiniciar a VM.
 if ($LiberarArmazenamentoReservado) {
     Write-Section 'Liberando armazenamento reservado (-LiberarArmazenamentoReservado)'
+
+    # O parametro e usado sozinho (spec 04 §12.6): avisa o que esta execucao nao faz.
+    # $PSBoundParameters dentro do scriptblock do Where-Object seria o do proprio bloco.
+    $parametrosInformados = $PSBoundParameters
+    $parametrosIgnorados = @(
+        'SemSysprep', 'Confirmar', 'ConfirmarSysprep', 'IgnorarBloqueadoresAppx',
+        'RemoverBloqueadoresAppx', 'CopiarRelatorioPara', 'ManterArtefatosNaImagem'
+    ) | Where-Object { $parametrosInformados.ContainsKey($_) }
+    if (@($parametrosIgnorados).Count -gt 0) {
+        $listaIgnorados = (@($parametrosIgnorados) | ForEach-Object { "-$_" }) -join ', '
+        Write-Warn "Ignorados nesta execucao (use -LiberarArmazenamentoReservado sozinho): $listaIgnorados"
+        Write-SysprepLog -Level 'WARN' -Message "Parametros ignorados com -LiberarArmazenamentoReservado: $listaIgnorados"
+    }
     Write-Warn 'Apos os ajustes, e OBRIGATORIO reiniciar a VM antes do fluxo de preparacao/sysprep.'
 
     if ($ApenasDryRun) {
@@ -335,83 +387,34 @@ if ($LiberarArmazenamentoReservado) {
         Write-Info '  [RESERVADO] seria limpo: C:\Windows\SoftwareDistribution\Download'
         Write-SysprepLog -Message '[RESERVADO] ApenasDryRun: nenhum ajuste aplicado.'
         Write-Ok 'Simulacao concluida. Nenhum ajuste foi aplicado.'
+        exit 0
     }
-    else {
-        $reservaChave = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager'
-        $reservaPath  = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager'
-        if (-not (Test-Path -LiteralPath $script:Session.BackupsPath -PathType Container)) {
-            New-Item -ItemType Directory -Path $script:Session.BackupsPath -Force | Out-Null
-        }
-        if (Test-Path -LiteralPath $reservaPath) {
-            $reservaBackup = Join-Path $script:Session.BackupsPath 'reserve-manager.reg'
-            $prevEAP = $ErrorActionPreference
-            $ErrorActionPreference = 'Continue'
-            $null = & reg.exe export $reservaChave $reservaBackup /y 2>&1
-            $exportExit = $LASTEXITCODE
-            $ErrorActionPreference = $prevEAP
-            if ($exportExit -eq 0) {
-                Write-SysprepLog -Message "ReserveManager exportada: $reservaPath -> $reservaBackup"
-            }
-            else {
-                Write-Warn "Falha ao exportar $reservaPath (reg.exe codigo $exportExit); prosseguindo (ajuste e reversivel)."
-                Write-SysprepLog -Level 'WARN' -Message "Exportacao de ReserveManager falhou (codigo $exportExit)."
-            }
-        }
-        New-Item -Path $reservaPath -Force | Out-Null
-        Set-ItemProperty -Path $reservaPath -Name 'ShippedWithReserves' -Value 0 -Type DWord
-        Write-Ok 'ShippedWithReserves = 0 definido (armazenamento reservado desativado na imagem).'
-        Write-SysprepLog -Message 'ReserveManager\ShippedWithReserves = 0 definido.'
 
-        Write-Info 'Executando StartComponentCleanup (DISM) — pode demorar...'
-        $resultadoDism = Invoke-ComponentStoreCleanup -Level Standard -Confirm:$false
-        if ($resultadoDism.Success) {
-            Write-Ok "Component store limpo (ExitCode $($resultadoDism.ExitCode))."
-            Write-SysprepLog -Message "StartComponentCleanup concluido (ExitCode $($resultadoDism.ExitCode))."
+    Write-Info 'Executando os ajustes; o StartComponentCleanup (DISM) pode demorar...'
+    $liberacao = Invoke-SysprepReservedStorageRelease -BackupDirectory $script:Session.BackupsPath -Confirm:$false
+    foreach ($passo in $liberacao.Steps) {
+        if ($passo.Sucesso) {
+            Write-Ok $passo.Detalhe
+            Write-SysprepLog -Message "[RESERVADO] $($passo.Passo): $($passo.Detalhe)"
         }
         else {
-            Write-Warn "StartComponentCleanup falhou (ExitCode $($resultadoDism.ExitCode)); reinicie mesmo assim."
-            Write-SysprepLog -Level 'WARN' -Message "StartComponentCleanup falhou (ExitCode $($resultadoDism.ExitCode))."
+            Write-Warn $passo.Detalhe
+            Write-SysprepLog -Level 'WARN' -Message "[RESERVADO] $($passo.Passo): $($passo.Detalhe)"
         }
-
-        Write-Info 'Limpando o cache de download do Windows Update...'
-        $servicosUpdate = @('wuauserv', 'bits')
-        foreach ($nomeServico in $servicosUpdate) {
-            try {
-                Stop-Service -Name $nomeServico -Force -ErrorAction Stop
-                Write-SysprepLog -Message "Servico $nomeServico parado."
-            }
-            catch {
-                Write-SysprepLog -Level 'WARN' -Message "Nao foi possivel parar ${nomeServico}: $($_.Exception.Message)"
-            }
-        }
-        $cacheUpdate = Join-Path $env:SystemRoot 'SoftwareDistribution\Download'
-        try {
-            if (Test-Path -LiteralPath $cacheUpdate) {
-                Get-ChildItem -LiteralPath $cacheUpdate -Force -ErrorAction SilentlyContinue |
-                    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-            }
-            Write-Ok "Cache de atualizacao limpo: $cacheUpdate"
-            Write-SysprepLog -Message "Cache de download do Windows Update limpo: $cacheUpdate"
-        }
-        catch {
-            Write-Warn "Nao foi possivel limpar o cache de atualizacao: $($_.Exception.Message)"
-            Write-SysprepLog -Level 'WARN' -Message "Falha ao limpar cache de update: $($_.Exception.Message)"
-        }
-        foreach ($nomeServico in $servicosUpdate) {
-            try {
-                Start-Service -Name $nomeServico -ErrorAction Stop
-                Write-SysprepLog -Message "Servico $nomeServico reiniciado."
-            }
-            catch {
-                Write-SysprepLog -Level 'WARN' -Message "Nao foi possivel reiniciar ${nomeServico}: $($_.Exception.Message)"
-            }
-        }
-
-        Write-Ok 'Ajustes aplicados. REINICIE a VM e execute o script novamente para o fluxo de preparacao/sysprep.'
     }
 
-    Write-SysprepLog -Message "Liberacao do armazenamento reservado concluida (ApenasDryRun: $ApenasDryRun)."
-    exit 0
+    if ($liberacao.Success) {
+        Write-Ok 'Ajustes aplicados. REINICIE a VM e execute o script novamente para o fluxo de preparacao/sysprep.'
+        Write-SysprepLog -Message 'Liberacao do armazenamento reservado concluida.'
+        exit 0
+    }
+
+    # Nenhum sucesso sem ter acontecido (BCK-078): passo com falha encerra com codigo 1.
+    $passosFalhos = (@($liberacao.Steps | Where-Object { -not $_.Sucesso }) | ForEach-Object { $_.Passo }) -join ', '
+    Write-Fail "Liberacao do armazenamento reservado incompleta. Passo(s) com falha: $passosFalhos."
+    Write-Fail 'Corrija e execute -LiberarArmazenamentoReservado de novo; depois REINICIE a VM.'
+    Write-SysprepLog -Level 'ERROR' -Message "Liberacao do armazenamento reservado incompleta: $passosFalhos."
+    exit 1
 }
 
 # ─── pre-verificacao ──────────────────────────────────────────────────────────
@@ -788,11 +791,33 @@ else {
 
         while ($true) {
             $appxCiclo++
-            $appxUltimoScan = Test-SysprepEnvironment -AppxPolicy 'Warn'
+            # Consulta direta dos bloqueadores: falha na consulta nao pode virar "nenhum
+            # bloqueador" (BCK-078) e bloqueia o sysprep (spec 03 §6).
+            try {
+                $appxUltimoScan = @(Get-SysprepAppxProvisioningIssue)
+            }
+            catch {
+                $falhaConsultaAppx = $_.Exception.Message
+                Write-Fail "Nao foi possivel validar os pacotes Appx: $falhaConsultaAppx"
+                Write-SysprepLog -Level 'ERROR' -Message "Ciclo ${appxCiclo}: consulta Appx falhou: $falhaConsultaAppx"
+                $jsonSaida = Save-SysprepPreparationReport `
+                    -Session             $script:Session `
+                    -Ambiente            $ambiente `
+                    -Resultados          $resultados `
+                    -SysprepEstado       'BloqueadoAppx' `
+                    -SysprepBloqueado    $true `
+                    -AppxRemovidos       @($appxRemovidos) `
+                    -ErrosAdicionais     @($falhaConsultaAppx) `
+                    -MachineSid          $machineSid
+                Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
+                Write-Ok "Relatorio JSON: $jsonSaida"
+                Write-Title "Sessao encerrada com bloqueio: $($script:Session.Path)"
+                exit 1
+            }
 
             # Pacotes em -IgnorarBloqueadoresAppx ficam fora do ciclo interativo;
             # o gate final abaixo e o sysprep.exe sao os arbitros para eles.
-            $bloqueadoresAtivos = @($appxUltimoScan.SysprepBlockers | Where-Object {
+            $bloqueadoresAtivos = @($appxUltimoScan | Where-Object {
                 -not ($IgnorarBloqueadoresAppx -and $_.Name -in $IgnorarBloqueadoresAppx)
             })
 
@@ -815,11 +840,11 @@ else {
                     Write-SysprepLog -Level 'ERROR' -Message "Remocao previa falhou para $($bloqueador.PackageFullName). Sysprep bloqueado."
                     $jsonSaida = Save-SysprepPreparationReport `
                         -Session             $script:Session `
-                        -Ambiente            $appxUltimoScan `
+                        -Ambiente            $ambiente `
                         -Resultados          $resultados `
                         -SysprepEstado       'BloqueadoAppx' `
                         -SysprepBloqueado    $true `
-                        -SysprepBloqueadores @($appxUltimoScan.SysprepBlockers) `
+                        -SysprepBloqueadores @($appxUltimoScan) `
                         -AppxRemovidos       @($appxRemovidos) `
                         -MachineSid          $machineSid
                     Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
@@ -847,11 +872,11 @@ else {
                     Write-SysprepLog -Level 'ERROR' -Message "Operador recusou remocao de $($bloqueador.PackageFullName). Sysprep cancelado."
                     $jsonSaida = Save-SysprepPreparationReport `
                         -Session             $script:Session `
-                        -Ambiente            $appxUltimoScan `
+                        -Ambiente            $ambiente `
                         -Resultados          $resultados `
                         -SysprepEstado       'CanceladoPeloOperador' `
                         -SysprepBloqueado    $true `
-                        -SysprepBloqueadores @($appxUltimoScan.SysprepBlockers) `
+                        -SysprepBloqueadores @($appxUltimoScan) `
                         -AppxRemovidos       @($appxRemovidos) `
                         -MachineSid          $machineSid
                     Write-SysprepLog -Message "Relatorio gravado: $jsonSaida"
@@ -990,30 +1015,52 @@ else {
         Write-SysprepLog -Message 'Iniciando sysprep.exe /oobe /generalize /shutdown /quiet.'
         Write-Warn 'Executando sysprep.exe. O sistema sera desligado em instantes...'
 
+        # Processo que nao chegou a iniciar nao tem ExitCode: fica $null, SysprepExecutado
+        # volta a $false e a saida e 1 (spec 04 §9, BCK-078).
         try {
             $sysprepExitCode = Invoke-SysprepGeneralize -SysprepPath $sysprepExe -Confirm:$false
+            Write-SysprepLog -Message "sysprep.exe encerrado com ExitCode: $sysprepExitCode."
         }
         catch {
-            $sysprepExitCode = -1
+            $sysprepExitCode  = $null
+            $sysprepExecutado = $false
+            Write-Fail "Nao foi possivel iniciar o sysprep.exe: $($_.Exception.Message)"
             Write-SysprepLog -Level 'ERROR' -Message "Falha ao iniciar sysprep.exe: $($_.Exception.Message)"
         }
-        Write-SysprepLog -Message "sysprep.exe encerrado com ExitCode: $sysprepExitCode."
 
         $setuperrTamDepois = if (Test-Path -LiteralPath $setuperrPath) { (Get-Item -LiteralPath $setuperrPath).Length } else { 0 }
-        if ($sysprepExitCode -eq 0 -and $setuperrTamDepois -eq $setuperrTamAntes) {
+        if ($null -ne $sysprepExitCode -and $sysprepExitCode -eq 0 -and $setuperrTamDepois -eq $setuperrTamAntes) {
             $sysprepEstado = 'Concluido'
         }
         else {
             $sysprepEstado = 'Falhou'
-            if ($sysprepExitCode -ne 0) {
+            if ($null -eq $sysprepExitCode) {
+                Write-Fail 'sysprep.exe nao executou: nada foi generalizado.'
+            }
+            elseif ($sysprepExitCode -ne 0) {
                 Write-Fail "sysprep.exe falhou com ExitCode $sysprepExitCode."
             }
             else {
                 Write-Fail 'sysprep.exe retornou 0 mas registrou erro no Panther: o generalizar nao foi concluido.'
             }
-            Write-Fail "Detalhes em $setuperrPath :"
-            foreach ($linhaErro in @(Get-Content -LiteralPath $setuperrPath -Tail 12 -ErrorAction SilentlyContinue)) {
-                Write-Fail "  $linhaErro"
+
+            # So o que esta execucao gravou no setuperr.log, nunca erro de execucao anterior (BCK-078).
+            $linhasNovas = @()
+            try {
+                $linhasNovas = @(Get-SysprepPantherErrorTail -Path $setuperrPath -Offset $setuperrTamAntes -Tail 12)
+            }
+            catch {
+                Write-SysprepLog -Level 'WARN' -Message "Nao foi possivel ler ${setuperrPath}: $($_.Exception.Message)"
+            }
+            if ($linhasNovas.Count -gt 0) {
+                Write-Fail "Detalhes em $setuperrPath :"
+                foreach ($linhaErro in $linhasNovas) {
+                    Write-Fail "  $linhaErro"
+                    Write-SysprepLog -Level 'ERROR' -Message "setuperr.log: $linhaErro"
+                }
+            }
+            else {
+                Write-Fail "Nenhum erro novo em $setuperrPath nesta execucao; veja tambem setupact.log na mesma pasta."
             }
             Write-SysprepLog -Level 'ERROR' -Message "Sysprep falhou (ExitCode $sysprepExitCode). Verifique $setuperrPath."
         }
@@ -1050,6 +1097,7 @@ Write-Title "Sessao concluida: $($script:Session.Path)"
 
 if ($sysprepEstado -eq 'Falhou') {
     # ExitCode 0 com falha registrada (BCK-076) nao pode sair como sucesso.
-    if ($sysprepExitCode -ne 0) { exit $sysprepExitCode }
+    # Sem ExitCode (processo nao iniciou) ou ExitCode 0 com falha: sai com 1.
+    if ($null -ne $sysprepExitCode -and $sysprepExitCode -ne 0) { exit $sysprepExitCode }
     exit 1
 }

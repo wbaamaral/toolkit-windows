@@ -35,6 +35,16 @@
   em erros de severidade Error (ADR-0016)
 
 ### Corrigido
+- `preparar-imagem-windows.ps1` (BCK-078, code review de 2026-12-17): `-LiberarArmazenamentoReservado`
+  não informa mais sucesso falso — cada passo (backup, chave, DISM, serviços, cache) tem resultado
+  próprio e qualquer falha encerra com código 1; `-RemoverMarcadorUpgrade` e
+  `-LiberarArmazenamentoReservado` exigem Administrador antes de alterar o registro e, na falha,
+  gravam o relatório JSON; aviso de que o backup do marcador de upgrade sai da imagem sem
+  `-CopiarRelatorioPara`; aviso dos parâmetros ignorados com `-LiberarArmazenamentoReservado`;
+  sysprep que não chega a iniciar sai com código 1 (antes `-1`) e `SysprepExecutado = false`; na
+  falha do sysprep, só as linhas gravadas **nesta** execução no `setuperr.log` são mostradas; falha
+  da consulta Appx no ciclo de remoção bloqueia o sysprep em vez de aparecer como "nenhum
+  bloqueador"; sem `-ErrorAction SilentlyContinue` no script (a guarda do BCK-056 voltou a passar)
 - `preparar-imagem-windows.ps1` (BCK-076): o `sysprep.exe` retornava `ExitCode 0` mesmo tendo
   falhado (ex.: `0x800F0975`, armazenamento reservado em uso por atualização) e o relatório
   marcava `Concluido` sem generalizar nada. Agora `Concluido` exige evidência — o
