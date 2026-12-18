@@ -30,3 +30,15 @@ de uma conta detectada, e em separadores de linha em branco. Nenhuma mensagem de
 status semântico (sucesso/erro/aviso) usa `Write-Host` — todas passam por
 `Write-Ok`/`Write-Fail`/`Write-Warn`/`Write-Info`. Baseline atualizada de forma
 puramente aditiva (sem alterar entradas existentes de outros arquivos).
+
+## BCK-079 — `gerenciar-winrm.ps1`
+
+Mesmo padrão do `gerenciar-ssh.ps1` e do `configurar-acesso-remoto.ps1`: `Write-Host`
+aparece em `Show-Help` (texto puro, isento pela regra), no bootstrap antes do
+`WbaToolkit.Core` estar disponível (mensagens já cobertas pela allowlist de
+`SharedCoreUsage.Tests.ps1`), em separadores de linha em branco e nas linhas de
+apresentação do diagnóstico (serviço, listeners, autenticação, regras de firewall e
+perfis de rede), coloridas por estado e alinhadas como tabela. Mensagens de estado
+(sucesso, falha, aviso, simulação e resultado por passo) passam por
+`Write-Ok`/`Write-Fail`/`Write-Warn`/`Write-Info`. Baseline atualizada de forma
+puramente aditiva: uma entrada nova, `PSAvoidUsingWriteHost` com 12 ocorrências.

@@ -3,7 +3,7 @@
 # BCK-065: scripts operacionais devolvem codigo de saida diferente de 0 em falha.
 
 BeforeDiscovery {
-    $script:gerenciar = @('gerenciar-copias', 'gerenciar-copia-sombra', 'gerenciar-agendamentos')
+    $script:gerenciar = @('gerenciar-copias', 'gerenciar-copia-sombra', 'gerenciar-agendamentos', 'gerenciar-winrm')
 }
 
 BeforeAll {

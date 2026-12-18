@@ -222,6 +222,11 @@
     },
     {
       "Rule": "PSAvoidUsingWriteHost",
+      "File": "scripts/gerenciar-winrm.ps1",
+      "Count": 12
+    },
+    {
+      "Rule": "PSAvoidUsingWriteHost",
       "File": "scripts/inventario-hardware-software.ps1",
       "Count": 7
     },

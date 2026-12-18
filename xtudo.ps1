@@ -239,6 +239,15 @@ function New-XtudoCatalog {
             Args     = @('-Acao', 'Diagnostico')
         }
         [pscustomobject]@{
+            Id       = 'gerenciar-winrm'
+            Label    = 'Gerenciar WinRM (PowerShell Remoting)'
+            Category = 'Rede'
+            Path     = 'scripts/gerenciar-winrm.ps1'
+            Keywords = @('winrm', 'wsman', 'psremoting', 'remoting', 'enter-pssession', 'remoto', '5985', '5986', 'https')
+            Quick    = $true
+            Args     = @('-Acao', 'Diagnostico')
+        }
+        [pscustomobject]@{
             Id       = 'gerenciar-copia-sombra'
             Label    = 'Gerenciar copia de sombra (VSS)'
             Category = 'Backup'

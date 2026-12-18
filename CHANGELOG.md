@@ -3,6 +3,15 @@
 ## [Não lançado]
 
 ### Adicionado
+- `scripts/gerenciar-winrm.ps1` (BCK-079): libera, configura, desabilita e diagnostica o WinRM
+  (PowerShell Remoting). `Diagnostico` (padrão, sem Administrador), `Habilitar`, `Desabilitar` e
+  `TestarConexao`. Listener HTTPS por padrão, com certificado informado (`-CertificadoThumbprint`,
+  validado: chave privada, validade, EKU de servidor e nome) ou autoassinado reutilizável
+  (`-GerarCertificadoAutoassinado`, com o `.cer` exportado para o relatório); HTTP só com
+  `-Transporte HTTP`. Porta, perfis de firewall e redes de origem parametrizados, com regra própria
+  `WBA-WinRM-<transporte>-In`; `AllowUnencrypted` e Basic sempre desligados; `LocalAccountTokenFilterPolicy`
+  só com `-AdminLocalRemoto`. Uma confirmação para o plano inteiro, resultado por passo, verificação
+  pós-etapa e código de saída 1 em qualquer falha. Registrado no `xtudo` (categoria Rede)
 - `preparar-imagem-windows.ps1`: parâmetro `-LiberarArmazenamentoReservado` (BCK-077) — aplica o
   ajuste do armazenamento reservado (causa raiz do `0x800F0975`, *"reserved storage is in use"*,
   que faz o sysprep recusar): grava `ReserveManager\ShippedWithReserves = 0` (com backup da chave),

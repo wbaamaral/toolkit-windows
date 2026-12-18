@@ -17,6 +17,7 @@ BeforeAll {
         @{ Name = 'gerenciar-inicializacao'; Path = 'scripts/gerenciar-inicializacao.ps1' }
         @{ Name = 'gerenciar-licenciamento'; Path = 'scripts/gerenciar-licenciamento.ps1' }
         @{ Name = 'gerenciar-ssh'; Path = 'scripts/gerenciar-ssh.ps1' }
+        @{ Name = 'gerenciar-winrm'; Path = 'scripts/gerenciar-winrm.ps1' }
         @{ Name = 'inventario-hardware-software'; Path = 'scripts/inventario-hardware-software.ps1' }
         @{ Name = 'limpar-windows'; Path = 'scripts/limpar-windows.ps1' }
         @{ Name = 'limpar-winsxs'; Path = 'scripts/limpar-winsxs.ps1' }
@@ -26,8 +27,8 @@ BeforeAll {
 }
 
 Describe 'Contratos dos scripts operacionais sem suite funcional dedicada' {
-    It 'Mantem a relacao de dezoito scripts cobertos' {
-        $script:contracts.Count | Should -Be 18
+    It 'Mantem a relacao de dezenove scripts cobertos' {
+        $script:contracts.Count | Should -Be 19
     }
 
     It 'mantem contratos de existencia, sintaxe e sinopse para cada script' {

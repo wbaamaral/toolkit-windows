@@ -1,0 +1,120 @@
+﻿{
+    "GeneratedAt":  "2026-12-18T13:17:09.1798289+08:00",
+    "ComputerName":  "VM-W11WBA",
+    "Action":  "Habilitar",
+    "Transport":  "HTTPS",
+    "Port":  5986,
+    "DryRun":  false,
+    "Steps":  [
+                  {
+                      "Passo":  "Servico",
+                      "Sucesso":  true,
+                      "Detalhe":  "WinRM automatico e em execucao."
+                  },
+                  {
+                      "Passo":  "Certificado",
+                      "Sucesso":  true,
+                      "Detalhe":  "Gerado 0FCBBB29CF8ED567234268593CD339E6919C7C89 ate 12/18/2028 13:17:09; parte publica em C:\\ti\\winrm-relatorios\\winrm\\18122026_131708\\winrm-VM-W11WBA.cer."
+                  },
+                  {
+                      "Passo":  "Listener",
+                      "Sucesso":  true,
+                      "Detalhe":  "Listener HTTPS criado na porta 5986."
+                  },
+                  {
+                      "Passo":  "Endurecimento",
+                      "Sucesso":  false,
+                      "Detalhe":  "A exceção do firewall para WinRM não funcionará porque um dos tipos de conexão de rede deste computador está definido como Pública. Altere o tipo de conexão de rede para Domínio ou Privada e tente novamente. "
+                  },
+                  {
+                      "Passo":  "Firewall",
+                      "Sucesso":  false,
+                      "Detalhe":  "NaoExecutado (passo anterior sem sucesso)"
+                  },
+                  {
+                      "Passo":  "Verificacao",
+                      "Sucesso":  false,
+                      "Detalhe":  "NaoExecutado (passo anterior sem sucesso)"
+                  }
+              ],
+    "Status":  {
+                   "Servico":  "Running",
+                   "ServicoInicio":  "Automatic",
+                   "Listeners":  [
+                                     {
+                                         "Address":  "*",
+                                         "Transport":  "HTTP",
+                                         "Port":  "5985",
+                                         "Hostname":  "",
+                                         "Enabled":  "true",
+                                         "CertificateThumbprint":  ""
+                                     },
+                                     {
+                                         "Address":  "*",
+                                         "Transport":  "HTTPS",
+                                         "Port":  "5986",
+                                         "Hostname":  "VM-W11WBA",
+                                         "Enabled":  "true",
+                                         "CertificateThumbprint":  "0FCBBB29CF8ED567234268593CD339E6919C7C89"
+                                     }
+                                 ],
+                   "Autenticacao":  {
+                                        "AllowUnencrypted":  "false",
+                                        "Basic":  "false",
+                                        "Kerberos":  "true",
+                                        "Negotiate":  "true",
+                                        "Certificate":  "false",
+                                        "CredSSP":  "false"
+                                    },
+                   "RegrasFirewall":  [
+                                          {
+                                              "Name":  "WINRM-HTTP-In-TCP",
+                                              "Enabled":  "True",
+                                              "Profile":  "Public",
+                                              "Direction":  "Inbound",
+                                              "Action":  "Allow",
+                                              "LocalPort":  "5985",
+                                              "RemoteAddress":  "LocalSubnet"
+                                          },
+                                          {
+                                              "Name":  "WINRM-HTTP-Compat-In-TCP",
+                                              "Enabled":  "False",
+                                              "Profile":  "Private, Public",
+                                              "Direction":  "Inbound",
+                                              "Action":  "Allow",
+                                              "LocalPort":  "80",
+                                              "RemoteAddress":  "LocalSubnet"
+                                          },
+                                          {
+                                              "Name":  "WINRM-HTTP-In-TCP-NoScope",
+                                              "Enabled":  "True",
+                                              "Profile":  "Domain, Private",
+                                              "Direction":  "Inbound",
+                                              "Action":  "Allow",
+                                              "LocalPort":  "5985",
+                                              "RemoteAddress":  "Any"
+                                          },
+                                          {
+                                              "Name":  "WINRM-HTTP-Compat-In-TCP-NoScope",
+                                              "Enabled":  "False",
+                                              "Profile":  "Domain",
+                                              "Direction":  "Inbound",
+                                              "Action":  "Allow",
+                                              "LocalPort":  "80",
+                                              "RemoteAddress":  "Any"
+                                          }
+                                      ],
+                   "PerfisRede":  [
+                                      {
+                                          "Interface":  "Ethernet",
+                                          "Categoria":  "Public"
+                                      }
+                                  ],
+                   "LocalAccountTokenFilterPolicy":  1,
+                   "TrustedHosts":  "",
+                   "Indisponivel":  [
+
+                                    ]
+               },
+    "ExitCode":  1
+}

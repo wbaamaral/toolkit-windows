@@ -8,8 +8,8 @@ BeforeAll {
 }
 
 Describe 'Xtudo estrutura do toolkit' {
-    It 'Mantem trinta e um scripts oficiais em scripts/' {
-        $script:scriptPaths.Count | Should -Be 31
+    It 'Mantem trinta e dois scripts oficiais em scripts/' {
+        $script:scriptPaths.Count | Should -Be 32
         foreach ($path in $script:scriptPaths) {
             Split-Path -Parent $path | Should -Be (Get-XtudoScriptsRoot)
         }
