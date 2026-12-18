@@ -1,0 +1,4 @@
+﻿2026-12-18 20:12:23 [INFO] Sessao iniciada. ApenasDryRun: True. SemSysprep: True. IgnorarBloqueadoresAppx: . RemoverBloqueadoresAppx: False. RemoverMarcadorUpgrade: False. LiberarArmazenamentoReservado: True.
+2026-12-18 20:12:24 [INFO] SID da maquina antes do Sysprep: S-1-5-21-2433964889-633320491-560598122
+2026-12-18 20:12:24 [WARN] Parametros ignorados com -LiberarArmazenamentoReservado: -SemSysprep
+2026-12-18 20:12:24 [INFO] [RESERVADO] ApenasDryRun: nenhum ajuste aplicado.

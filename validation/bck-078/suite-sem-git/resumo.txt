@@ -1,0 +1,2 @@
+foco-bck078: total 117 | passou 117 | falhou 0 | pulou 0 | 11s
+suite-completa: total 1776 | passou 1769 | falhou 0 | pulou 7 | 228s

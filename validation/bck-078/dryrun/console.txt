@@ -1,0 +1,122 @@
+##### 1. -LiberarArmazenamentoReservado -ApenasDryRun -SemSysprep (parametro ignorado)
+================================================================================
+WBA Windows Toolkit - Preparacao de Imagem Windows v1.0.0
+================================================================================
+[AVISO] MODO APENAS DRY-RUN: nenhuma alteracao sera feita no sistema.
+[INFO] Sessao iniciada. ApenasDryRun: True. SemSysprep: True. IgnorarBloqueadoresAppx: . RemoverBloqueadoresAppx: False. RemoverMarcadorUpgrade: False. LiberarArmazenamentoReservado: True.
+[INFO] Relatorios em: C:\ti\bck078-real\preparar-imagem\18122026_201223
+[INFO] SID da maquina (pre-Sysprep): S-1-5-21-2433964889-633320491-560598122
+[INFO] SID da maquina antes do Sysprep: S-1-5-21-2433964889-633320491-560598122
+============================================================
+ Liberando armazenamento reservado (-LiberarArmazenamentoReservado)
+============================================================
+[AVISO] Ignorados nesta execucao (use -LiberarArmazenamentoReservado sozinho): -SemSysprep
+[AVISO] Parametros ignorados com -LiberarArmazenamentoReservado: -SemSysprep
+[AVISO] Apos os ajustes, e OBRIGATORIO reiniciar a VM antes do fluxo de preparacao/sysprep.
+[INFO]   [RESERVADO] seria definido: ReserveManager\ShippedWithReserves = 0 (com backup da chave)
+[INFO]   [RESERVADO] seria executado: StartComponentCleanup (DISM, nivel Standard)
+[INFO]   [RESERVADO] seria limpo: C:\Windows\SoftwareDistribution\Download
+[INFO] [RESERVADO] ApenasDryRun: nenhum ajuste aplicado.
+[OK] Simulacao concluida. Nenhum ajuste foi aplicado.
+EXITCODE=0
+##### 2. -RemoverMarcadorUpgrade -ApenasDryRun -SemSysprep
+marcador existe antes: False
+================================================================================
+WBA Windows Toolkit - Preparacao de Imagem Windows v1.0.0
+================================================================================
+[AVISO] MODO APENAS DRY-RUN: nenhuma alteracao sera feita no sistema.
+[INFO] Sessao iniciada. ApenasDryRun: True. SemSysprep: True. IgnorarBloqueadoresAppx: . RemoverBloqueadoresAppx: False. RemoverMarcadorUpgrade: True. LiberarArmazenamentoReservado: False.
+[INFO] Relatorios em: C:\ti\bck078-real\preparar-imagem\18122026_201226
+[INFO] SID da maquina (pre-Sysprep): S-1-5-21-2433964889-633320491-560598122
+[INFO] SID da maquina antes do Sysprep: S-1-5-21-2433964889-633320491-560598122
+============================================================
+ Removendo marcador de instalacao atualizada (-RemoverMarcadorUpgrade)
+============================================================
+[INFO] Marcador ausente: HKLM\SYSTEM\Setup\Upgrade nao existe, nada a remover.
+[INFO] [UPGRADE] HKLM\SYSTEM\Setup\Upgrade ausente; nada a remover.
+============================================================
+ Verificacao de pre-requisitos
+============================================================
+[INFO] Servico AppXSvc iniciado para validacao de pacotes Appx.
+[INFO] AppXSvc iniciado para validacao/remocao de pacotes Appx.
+[AVISO] BitLocker ou criptografia de dispositivo ativa no volume C: (ConversionStatus=1, ProtectionStatus=1). O sysprep recusa generalizar (0x80310039). Desative com 'manage-bde -off C:' e aguarde a descriptografia terminar.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.NET.Native.Runtime.2.2_2.2.28604.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: E2A4F912-2574-4A75-9BB0-0D023378592B_10.0.19640.1000_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WindowsAppRuntime.2_2.7.2.0_x86__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.UI.Xaml.CBS_9.2603.18001.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.VCLibs.140.00_14.0.33519.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.XGpuEjectDialog_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.StartExperiencesApp_1.398.10.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Blocker. Motivo: InstalledForUserButNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.AAD.BrokerPlugin_1000.19580.1000.2_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.PrintQueueActionCenter_1.0.2.0_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WindowsAppRuntime.CBS.1.6_6000.900.156.100_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WidgetsPlatformRuntime_1.6.19.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Blocker. Motivo: InstalledForUserButNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.OOBENetworkConnectionFlow_10.0.26569.1000_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.UI.Xaml.2.8_8.2511.26001.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.Client.Photon_1000.26100.10.0_x64__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.AssignedAccessLockApp_1000.25128.1000.0_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.AIFabric.CBS.1.6_1.6.955.100_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WindowsCamera_2026.2610.4.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Blocker. Motivo: UpdatedForUserButProvisionedOlder.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.StartMenuExperienceHost_10.0.26100.4768_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.CapturePicker_10.0.19580.1000_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.BioEnrollment_10.0.19587.1000_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Windows.CBSPreview_10.0.19580.1000_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Winget.Source_2026.1218.444.16_neutral__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Blocker. Motivo: InstalledForUserButNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.UndockedDevKit_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WindowsAppRuntime.1.7_7000.785.2325.0_x86__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.XboxGameCallableUI_1000.25128.1000.0_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.PinningConfirmationDialog_1000.25140.1001.0_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.ECApp_10.0.26100.9818_neutral__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.OOBENetworkCaptivePortal_10.0.26569.1000_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.CloudExperienceHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: c5e2524a-ea46-4f67-841f-6a9465d9d515_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.OneDriveSync_26228.1122.3.0_neutral__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Blocker. Motivo: InstalledForUserButNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.ShellExperienceHost_10.0.26100.10068_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.Client.OOBE_1000.26100.61.0_x64__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.LanguageExperiencePackpt-BR_26100.183.275.0_neutral__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Blocker. Motivo: InstalledForUserButNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.LockApp_10.0.26100.10248_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Win32WebViewHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WindowsAppRuntime.CBS.2_2.5.1.100_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.Client.FileExp_1000.26100.13.0_x64__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.CredDialogHost_10.0.19595.1001_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Windows.PrintDialog_6.2.3.0_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.Client.CoreAI_1000.26100.10248.0_x64__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.NarratorQuickStart_10.0.26100.10068_neutral_neutral_8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.PeopleExperienceHost_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.ParentalControls_1000.25128.1000.0_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: windows.immersivecontrolpanel_10.0.8.1000_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.Apprep.ChxApp_1000.25128.1000.0_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.ContentDeliveryManager_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: 1527c705-839a-4832-9118-54d4Bd6a0c89_10.0.19640.1000_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.AccountsControl_10.0.26100.1_neutral__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.AugLoop.CBS_1.1126.2131.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.AsyncTextService_10.0.26100.1_neutral__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.Windows.SecureAssessmentBrowser_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.NET.Native.Framework.2.2_2.2.29512.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: F46D4000-FD22-4DB4-AC8E-4E1DDDE828FE_10.0.26100.1_neutral_neutral_cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: Microsoft.WindowsAppRuntime.1.8_8000.994.2142.0_x64__8wekyb3d8bbwe instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.Client.Core_1000.26100.116.0_x64__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Pacote Appx pode bloquear Sysprep: MicrosoftWindows.Client.CBS_1000.26100.506.0_x64__cw5n1h2txyewy instalado para usuario, mas nao provisionado para todos os usuarios. Severidade: Warning. Motivo: SystemFrameworkResourceOrNonRemovableNotProvisioned.
+[AVISO] Foram encontrados pacotes Appx que podem bloquear o sysprep.exe.
+[AVISO] A preparacao do perfil Default pode continuar, mas a generalizacao sera bloqueada ate a correcao.
+[AVISO] Appx em modo aviso: 6 possivel(is) bloqueador(es).
+[OK] Sistema: Microsoft Windows 11 Pro (build 26300)
+[INFO] Pre-verificacao concluida. SO: Microsoft Windows 11 Pro (build 26300).
+============================================================
+ Simulacao - Tweaks a aplicar no Perfil Default
+============================================================
+[INFO]   [TWEAK]  Desativar_ExperienciaConsumidor
+[INFO]   [TWEAK]  Desativar_FeedbackFrequencia
+[INFO]   [TWEAK]  Desativar_IDPublicitario
+[INFO]   [TWEAK]  Desativar_PersonalizacaoInk
+[INFO]   [TWEAK]  Desativar_SugestoesBusca
+[INFO]   [TWEAK]  Desativar_TailoredExperience
+[INFO]   [BACKUP] Copia de seguranca do NTUSER.DAT criada antes das modificacoes
+[INFO]   [SECEDIT] Politica de seguranca local resetada para padrao Windows (sem complexidade de senha)
+[INFO] 6 tweak(s) serao aplicados ao perfil Default.
+[INFO] Modo ApenasDryRun: simulacao concluida. Nenhuma alteracao realizada.
+[OK] Simulacao concluida. Nenhuma alteracao foi feita no sistema.
+EXITCODE=0
+marcador existe depois: False
+ShippedWithReserves: 1
