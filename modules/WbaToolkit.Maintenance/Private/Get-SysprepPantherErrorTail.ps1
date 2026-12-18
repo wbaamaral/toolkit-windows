@@ -40,14 +40,14 @@
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        return @()
+        return [string[]]@()
     }
 
     $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
     try {
         $inicio = if ($stream.Length -lt $Offset) { 0 } else { $Offset }
         if ($stream.Length -eq $inicio) {
-            return @()
+            return [string[]]@()
         }
         $null = $stream.Seek($inicio, [System.IO.SeekOrigin]::Begin)
         $leitor = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8, $true)
