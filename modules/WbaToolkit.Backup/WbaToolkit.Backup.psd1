@@ -1,6 +1,6 @@
 ﻿@{
     RootModule        = 'WbaToolkit.Backup.psm1'
-    ModuleVersion     = '1.0.0'
+    ModuleVersion     = '2.1.0'
     GUID              = 'd5e6f7a8-9012-3456-d5e6-f7a890123456'
     Author            = 'wbaamaral'
     CompanyName       = 'WBA'

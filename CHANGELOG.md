@@ -2,6 +2,14 @@
 
 ## [Não lançado]
 
+## [v2.1.0] — 2026-12-23
+
+> Versão MINOR. Novo script `gerenciar-winrm.ps1` (WinRM/PowerShell Remoting), parâmetros novos
+> de preparação de imagem (`-RemoverBloqueadoresAppx`, `-RemoverMarcadorUpgrade`,
+> `-LiberarArmazenamentoReservado`), doctor e auditoria Dropbox, correções de code review do
+> sysprep e estabilidade em Windows PowerShell 5.1 real (identificadores estáveis ADR 0034,
+> testes das funções públicas de Backup/Networking e cinco módulos adicionais).
+
 ### Adicionado
 - `scripts/gerenciar-winrm.ps1` (BCK-079): libera, configura, desabilita e diagnostica o WinRM
   (PowerShell Remoting). `Diagnostico` (padrão, sem Administrador), `Habilitar`, `Desabilitar` e

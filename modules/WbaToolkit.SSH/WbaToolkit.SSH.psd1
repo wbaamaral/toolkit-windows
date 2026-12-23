@@ -1,6 +1,6 @@
 ﻿@{
     RootModule        = 'WbaToolkit.SSH.psm1'
-    ModuleVersion     = '1.0.0'
+    ModuleVersion     = '2.1.0'
     GUID              = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
     Author            = 'wbaamaral'
     CompanyName       = 'wbaamaral'
@@ -8,7 +8,7 @@
     Description       = 'Gerenciamento de OpenSSH Server, chaves e configuracao SSH no Windows.'
     PowerShellVersion = '5.1'
     RequiredModules   = @(
-        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '1.0.0' }
+        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '2.1.0' }
     )
     FunctionsToExport = @(
         'Get-SshServerStatus',
