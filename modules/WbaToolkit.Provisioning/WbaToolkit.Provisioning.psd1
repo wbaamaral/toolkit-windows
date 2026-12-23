@@ -1,5 +1,5 @@
 ﻿@{
-    ModuleVersion     = '0.1.0'
+    ModuleVersion     = '2.1.0'
     GUID              = 'a1c4e9d2-7b3f-4d6a-9e8c-5f2b1a9d4c7e'
     Author            = 'wbaamaral'
     CompanyName       = 'WBA'
@@ -8,7 +8,7 @@
     PowerShellVersion = '5.1'
     RootModule        = 'WbaToolkit.Provisioning.psm1'
     RequiredModules   = @(
-        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '1.0.0' }
+        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '2.1.0' }
     )
     FunctionsToExport = @(
         'Install-ToolkitProvisioning'

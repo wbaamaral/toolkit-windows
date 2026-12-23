@@ -1,6 +1,6 @@
 ﻿@{
     RootModule        = 'WbaToolkit.Licensing.psm1'
-    ModuleVersion     = '0.4.0'
+    ModuleVersion     = '2.1.0'
     GUID              = '89bdf78c-2e42-4b5e-a9e0-6c9f3a87b2d1'
     Author            = 'wbaamaral'
     CompanyName       = 'wbaamaral'
@@ -8,7 +8,7 @@
     Description       = 'Helpers seguros para diagnóstico e operação do licenciamento Windows.'
     PowerShellVersion = '5.1'
     RequiredModules   = @(
-        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '1.0.0' }
+        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '2.1.0' }
     )
     FunctionsToExport = @(
         'Backup-LicenseState',

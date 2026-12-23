@@ -1,6 +1,6 @@
 ﻿@{
     RootModule        = 'WbaToolkit.Services.psm1'
-    ModuleVersion     = '1.0.0'
+    ModuleVersion     = '2.1.0'
     GUID              = 'b3c4d5e6-f7a8-9012-bcde-f34567890abc'
     Author            = 'wbaamaral'
     CompanyName       = 'wbaamaral'
@@ -8,7 +8,7 @@
     Description       = 'Gerenciamento de servicos Windows: listar, iniciar, parar, reiniciar, configurar inicializacao e conta de logon.'
     PowerShellVersion = '5.1'
     RequiredModules   = @(
-        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '1.0.0' }
+        @{ ModuleName = 'WbaToolkit.Core'; ModuleVersion = '2.1.0' }
     )
     FunctionsToExport = @(
         'Get-WindowsServiceStatus',
