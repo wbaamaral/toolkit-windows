@@ -468,3 +468,12 @@ tmtags
 
 # Segredos do lab Docker: gerados localmente por run-ad-test.sh (ADR 0005)
 tests/lab-docker/secrets/
+
+# Relatorios e logs de execucao em Windows guardados como material de apoio local.
+# Evidencia formal de validacao vai em validation/ (commitada).
+docs/referencia/Relatorios/
+docs/referencia/Relatorios.*
+docs/referencia/log*/
+docs/referencia/logs*/
+docs/referencia/*/
+*.7z
