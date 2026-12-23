@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WBA Windows Toolkit — diagnóstico e manutenção para Windows</title>
+  <meta name="description" content="Toolkit PowerShell para diagnóstico, manutenção e suporte a ambientes Windows. Baixe a versão Windows x64.">
+  <style>
+    :root {
+      --navy: #102A43;
+      --navy-2: #1B3A57;
+      --gold: #F2C14E;
+      --gold-2: #E0A82E;
+      --ink: #1A2332;
+      --muted: #5B6B7C;
+      --paper: #F7F5F0;
+      --line: #E4E0D6;
+      --white: #FFFFFF;
+      --radius: 12px;
+      --shadow: 0 12px 40px rgba(16, 42, 67, 0.12);
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.55;
+    }
+    a { color: var(--navy); }
+
+    /* ── Hero (identidade da capa do manual) ── */
+    .hero {
+      background:
+        radial-gradient(1200px 500px at 85% -10%, rgba(242, 193, 78, 0.18), transparent 55%),
+        linear-gradient(165deg, var(--navy) 0%, var(--navy-2) 55%, var(--navy) 100%);
+      color: var(--white);
+      padding: 2.5rem 1.25rem 3.5rem;
+    }
+    .hero-inner {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 2.75rem;
+    }
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+    .brand-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+      margin: 0;
+    }
+    .brand-name {
+      margin: 0.15rem 0 0;
+      font-size: 1.05rem;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+    }
+    .hero-rule {
+      width: 72px;
+      height: 3px;
+      background: var(--gold);
+      border: 0;
+      margin: 0 0 1.75rem;
+    }
+    .hero h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2.1rem, 5vw, 3.35rem);
+      line-height: 1.12;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      max-width: 16ch;
+    }
+    .hero h1 .accent { color: var(--gold); }
+    .hero-lead {
+      margin: 0 0 2rem;
+      max-width: 38rem;
+      font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+      color: rgba(255, 255, 255, 0.88);
+      font-weight: 400;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.95rem 1.45rem;
+      border-radius: 999px;
+      font-weight: 650;
+      font-size: 1rem;
+      text-decoration: none;
+      border: 2px solid transparent;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+    .btn-primary {
+      background: var(--gold);
+      color: var(--navy);
+      box-shadow: 0 10px 28px rgba(242, 193, 78, 0.35);
+    }
+    .btn-primary:hover { background: var(--gold-2); }
+    .btn-ghost {
+      color: var(--white);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .btn-ghost:hover {
+      border-color: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .hero-meta {
+      margin-top: 1.75rem;
+      font-size: 0.88rem;
+      color: rgba(255, 255, 255, 0.62);
+    }
+    .hero-meta strong { color: rgba(255, 255, 255, 0.88); font-weight: 600; }
+
+    /* ── Conteúdo ── */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2.75rem 1.25rem 3.5rem;
+    }
+    .grid {
+      display: grid;
+      gap: 1.15rem;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      margin-bottom: 2.5rem;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.4rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2, .card h3 {
+      margin: 0 0 0.55rem;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .card ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.15rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .card li { margin: 0.3rem 0; }
+
+    .section-title {
+      margin: 0 0 1rem;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+    }
+    .section-title::after {
+      content: "";
+      display: block;
+      width: 42px;
+      height: 3px;
+      background: var(--gold);
+      margin-top: 0.55rem;
+      border-radius: 2px;
+    }
+
+    .cta-band {
+      margin-top: 0.5rem;
+      background: var(--navy);
+      color: var(--white);
+      border-radius: calc(var(--radius) + 4px);
+      padding: 1.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.15rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cta-band h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+    }
+    .cta-band p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.95rem;
+      max-width: 34rem;
+    }
+
+    .code {
+      display: block;
+      margin-top: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: #0C2235;
+      color: #E8F0F7;
+      border-radius: 8px;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.86rem;
+      overflow-x: auto;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 1.5rem 1.25rem 2.25rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 560px) {
+      .hero { padding: 1.75rem 1.1rem 2.5rem; }
+      .brand { margin-bottom: 1.75rem; }
+      .btn { width: 100%; justify-content: center; }
+      .cta-band { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand">
+        <!-- Marca simples: navy/gold da capa do manual -->
+        <svg class="brand-mark" viewBox="0 0 48 48" role="img" aria-label="WBA Windows Toolkit">
+          <rect width="48" height="48" rx="12" fill="#F2C14E"/>
+          <path d="M10 30 L16 14 L22 24 L28 14 L34 30" fill="none" stroke="#102A43" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M34 18 L40 18" stroke="#102A43" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <p class="brand-kicker">WBA</p>
+          <p class="brand-name">Windows Toolkit</p>
+        </div>
+      </div>
+
+      <hr class="hero-rule">
+
+      <h1>Diagnóstico e manutenção <span class="accent">para Windows</span></h1>
+      <p class="hero-lead">
+        Scripts PowerShell para inventário, limpeza, rede, imagem corporativa e suporte ao dia a dia —
+        offline, sem agente e com relatórios em português.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary"
+           href="https://github.com/wbaamaral/toolkit-windows/releases/tag/v2.1.0"
+           rel="noopener">
+          <!-- ícone download -->
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/>
+          </svg>
+          Baixar Windows x64
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/wbaamaral/toolkit-windows/tree/v2.1.0#readme">
+          Ver documentação
+        </a>
+      </div>
+
+      <p class="hero-meta">
+        Versão <strong>v2.1.0</strong> · Windows 10 / Server 2016+ · Windows PowerShell 5.1+ · Licença MIT
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <h2 class="section-title">O que há no toolkit</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Diagnóstico</h3>
+        <p>Memória, disco, gráfico, cliente de domínio, conectividade, IP duplicado e saúde do Dropbox.</p>
+      </article>
+      <article class="card">
+        <h3>Manutenção</h3>
+        <p>Limpeza do Windows e do WinSxS, drivers com backup/restauração e preparação de imagem (sysprep).</p>
+      </article>
+      <article class="card">
+        <h3>Rede e remoto</h3>
+        <p>WinRM, SSH, RDP, sincronização de relógio e testes de conectividade com relatório HTML.</p>
+      </article>
+      <article class="card">
+        <h3>Operação assistida</h3>
+        <p>Menu <code>xtudo.ps1</code>, 32 scripts operacionais e 149 funções em módulos reutilizáveis.</p>
+      </article>
+    </div>
+
+    <h2 class="section-title">Requisitos</h2>
+    <div class="grid">
+      <article class="card">
+        <h3>Sistema</h3>
+        <ul>
+          <li>Windows 10 ou Windows Server 2016 (ou superior)</li>
+          <li>Windows PowerShell 5.1 ou superior</li>
+          <li>Permissões administrativas para a maioria das ações</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h3>Uso</h3>
+        <ul>
+          <li>Execução local e offline</li>
+          <li>Sem instalação de agente</li>
+          <li>Relatórios HTML/TXT/JSON gerados na pasta de saída</li>
+        </ul>
+      </article>
+    </div>
+
+    <h2 class="section-title">Como começar</h2>
+    <div class="cta-band">
+      <div>
+        <h2>Baixe a v2.1.0 e abra o menu</h2>
+        <p>Extraia o pacote, abra o PowerShell na pasta do toolkit e execute o launcher:</p>
+        <code class="code">Set-ExecutionPolicy Bypass -Scope Process -Force
+.\xtudo.ps1</code>
+      </div>
+      <a class="btn btn-primary"
+         href="https://github.com/wbaamaral/toolkit-windows/releases/tag/v2.1.0"
+         rel="noopener">
+        Baixar Windows x64
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <p>
+      <a href="https://github.com/wbaamaral/toolkit-windows">Repositório</a>
+      ·
+      <a href="https://github.com/wbaamaral/toolkit-windows/releases/tag/v2.1.0">Release v2.1.0</a>
+      ·
+      <a href="https://github.com/wbaamaral/toolkit-windows/blob/v2.1.0/LICENSE">MIT</a>
+    </p>
+    <p>WBA Windows Toolkit — diagnóstico, manutenção e suporte para Windows.</p>
+  </footer>
+</body>
+</html>
